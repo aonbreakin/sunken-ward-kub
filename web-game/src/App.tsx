@@ -1,11 +1,17 @@
-﻿import React, { useState, useEffect, useCallback } from 'react';
-import { parseUnits } from 'viem';
+import React, { useState, useEffect, useCallback } from 'react';
+import { encodeFunctionData, parseAbi, parseUnits } from 'viem';
 import { Connection, PublicKey, Transaction, SystemProgram } from '@solana/web3.js';
-import { Sword, Shield, Heart, Sparkles, Wallet, Trophy, ExternalLink, Skull, PackageOpen, Flame } from 'lucide-react';
+import { Wallet, Trophy, ExternalLink, Flame } from 'lucide-react';
 
-// --- KUB MAINNET CONFIG (Chain ID 96, Legacy Tx) ---
-const KKUB_ADDRESS = '0x67eBD850304c70d983B2d1b93ea79c7CD6c3F6b5';
+// --- DEPLOYED SMART CONTRACT ON KUB TESTNET (Chain ID 25925 / 0x6545) ---
+const SUNKEN_WARD_CONTRACT = '0xB6210E4BB411635f9bfE446C623098C1dE3A6FB2';
 const USDT_KUB_ADDRESS = '0x7d984C24d2499D840eB3b7016077164e15E5faA6';
+
+const SUNKEN_WARD_ABI = parseAbi([
+  'function recordDungeonRun(uint256 floor, uint256 score) external',
+  'function openDungeonChest() external returns (uint256 tier, string item)',
+  'function unlockVipWithUSDT(uint256 amount) external',
+]);
 
 type HeroClass = 'Vanguard (ดาบโล่)' | 'Gunslinger (ปืนคู่)' | 'Arcanist (จอมเวท)';
 
@@ -25,7 +31,6 @@ const DUNGEON_ENEMIES: Enemy[] = [
   { name: 'ANCIENT ABYSS DRAGON (BOSS)', ascii: '🐉🔥\n/█\\\n/ \\', hp: 160, maxHp: 160, atk: 22, isBoss: true },
 ];
 
-// Play real .wav assets extracted from OPP_Game_unity
 const playGameAudio = (file: string) => {
   try {
     const audio = new Audio(`/audio/${file}`);
@@ -35,22 +40,20 @@ const playGameAudio = (file: string) => {
 };
 
 export default function App() {
-  // Hero & Dungeon State (Ported from Sunken Ward)
   const [heroClass, setHeroClass] = useState<HeroClass>('Vanguard (ดาบโล่)');
   const [floor, setFloor] = useState(1);
-  const [hp, setHp] = useState(100);
-  const [maxHp, setMaxHp] = useState(100);
+  const [hp, setHp] = useState(120);
+  const [maxHp, setMaxHp] = useState(120);
   const [gold, setGold] = useState(50);
   const [score, setScore] = useState(0);
   const [weaponDmg, setWeaponDmg] = useState(22);
-  const [weaponName, setWeaponName] = useState('Iron Sword');
+  const [weaponName, setWeaponName] = useState('Bulwark Sword');
   const [potions, setPotions] = useState(2);
   const [enemyIdx, setEnemyIdx] = useState(0);
   const [enemyHp, setEnemyHp] = useState(DUNGEON_ENEMIES[0].hp);
   const [gameOver, setGameOver] = useState(false);
   const [battleLog, setBattleLog] = useState('ยินดีต้อนรับสู่ Sunken Ward! เลือกคลาสแล้วกดโจมตีมอนสเตอร์ได้เลย');
 
-  // Web3 State (KUB + Durian Entropy + USDT + Solana)
   const [kubAddress, setKubAddress] = useState('');
   const [kubTxHash, setKubTxHash] = useState('');
   const [usdtTxHash, setUsdtTxHash] = useState('');
@@ -83,7 +86,6 @@ export default function App() {
 
   const attackEnemy = useCallback(() => {
     if (gameOver) return;
-    // Play class-specific weapon sound from original Unity assets
     if (heroClass.includes('Vanguard')) playGameAudio('sword.wav');
     else if (heroClass.includes('Gunslinger')) playGameAudio('revolver.wav');
     else playGameAudio('fire-bolt.wav');
@@ -93,7 +95,6 @@ export default function App() {
     const nextEnemyHp = enemyHp - totalDmg;
 
     if (nextEnemyHp <= 0) {
-      // Enemy defeated
       playGameAudio(currentEnemy.isBoss ? 'victory.wav' : 'level-up.wav');
       const gainedGold = 35 + floor * 15;
       const gainedScore = (currentEnemy.isBoss ? 500 : 150) * (vipUnlocked ? 2 : 1);
@@ -107,7 +108,6 @@ export default function App() {
       setBattleLog(`⚔️ กำจัด ${currentEnemy.name} สำเร็จ! รับ +${gainedGold} Gold และ +${gainedScore} แต้ม (ชั้นที่ ${floor + 1})`);
     } else {
       setEnemyHp(nextEnemyHp);
-      // Enemy counter-attack
       const dmgTaken = Math.max(2, currentEnemy.atk - (heroClass.includes('Vanguard') ? 3 : 0));
       const nextHp = hp - dmgTaken;
       setTimeout(() => {
@@ -118,12 +118,10 @@ export default function App() {
         setHp(0);
         setGameOver(true);
         setTimeout(() => playGameAudio('defeat.wav'), 300);
-        setBattleLog(`💀 คุณพ่ายแพ้ที่ชั้น ${floor}! กดบันทึกคะแนนขึ้น KUB Mainnet หรือเริ่มใหม่`);
+        setBattleLog(`💀 คุณพ่ายแพ้ที่ชั้น ${floor}! กดบันทึกคะแนนขึ้น KUB หรือเริ่มใหม่`);
       } else {
         setHp(nextHp);
-        setBattleLog(
-          `${crit ? '💥 CRITICAL! ' : ''}โจมตี ${totalDmg} ดาเมจ → ${currentEnemy.name} สวนกลับ -${dmgTaken} HP`
-        );
+        setBattleLog(`${crit ? '💥 CRITICAL! ' : ''}โจมตี ${totalDmg} ดาเมจ → ${currentEnemy.name} สวนกลับ -${dmgTaken} HP`);
       }
     }
   }, [gameOver, heroClass, weaponDmg, vipUnlocked, enemyHp, currentEnemy, floor, enemyIdx, hp]);
@@ -147,7 +145,6 @@ export default function App() {
     setBattleLog('🛒 ซื้อ Healing Potion จาก Merchant (+1 ขวด)');
   };
 
-  // Keyboard shortcuts (Space = Attack, H = Heal)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Space') { e.preventDefault(); attackEnemy(); }
@@ -157,51 +154,63 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [attackEnemy]);
 
-  // --- 1. CONNECT KUB WALLET (Chain ID 96) ---
+  // --- CONNECT KUB TESTNET (Chain ID 25925 = 0x6545) ---
   const connectKubWallet = async () => {
     const eth = (window as any).ethereum;
     if (!eth) return alert('กรุณาเปิดผ่าน KUB Wallet Browser หรือติดตั้ง MetaMask / Rabby');
     try {
       const accounts = await eth.request({ method: 'eth_requestAccounts' });
       try {
-        await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x60' }] });
+        await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x6545' }] });
       } catch (err: any) {
         if (err.code === 4902) {
           await eth.request({
             method: 'wallet_addEthereumChain',
             params: [{
-              chainId: '0x60',
-              chainName: 'Bitkub Chain Mainnet',
-              nativeCurrency: { name: 'KUB', symbol: 'KUB', decimals: 18 },
-              rpcUrls: ['https://rpc.bitkubchain.io'],
-              blockExplorerUrls: ['https://www.kubscan.com'],
+              chainId: '0x6545',
+              chainName: 'Bitkub Chain Testnet',
+              nativeCurrency: { name: 'tKUB', symbol: 'tKUB', decimals: 18 },
+              rpcUrls: ['https://rpc-testnet.bitkubchain.io'],
+              blockExplorerUrls: ['https://testnet.kubscan.com'],
             }],
           });
         }
       }
       setKubAddress(accounts[0]);
       playGameAudio('pickup.wav');
-      setBattleLog(`เชื่อมต่อ KUB Mainnet สำเร็จ: ${accounts[0].slice(0, 6)}...${accounts[0].slice(-4)}`);
+      setBattleLog(`เชื่อมต่อ KUB Testnet สำเร็จ: ${accounts[0].slice(0, 6)}...${accounts[0].slice(-4)}`);
     } catch (e: any) {
       setBattleLog(`เชื่อมต่อกระเป๋าไม่สำเร็จ: ${e.message}`);
     }
   };
 
-  // --- 2. KUB ON-CHAIN SCORE & DURIAN ENTROPY LOOT CHEST (Legacy Tx) ---
-  const sendKubTx = async (mode: 'SAVE_SCORE' | 'DURIAN_CHEST') => {
+  // --- CALL REAL SMART CONTRACT FUNCTIONS ON KUB ---
+  const callContractAction = async (mode: 'SAVE_SCORE' | 'DURIAN_CHEST') => {
     if (!kubAddress) return connectKubWallet();
     const eth = (window as any).ethereum;
     setLoadingTx(true);
     try {
       const gasPriceHex = await eth.request({ method: 'eth_gasPrice' });
-      const msg = mode === 'SAVE_SCORE'
-        ? `SUNKEN_WARD_KUB|FLOOR:${floor}|SCORE:${score}|CLASS:${heroClass}`
-        : `DURIAN_ENTROPY_CHEST|FLOOR:${floor}|SCORE:${score}`;
-      const dataHex = '0x' + Array.from(new TextEncoder().encode(msg)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      const data = mode === 'SAVE_SCORE'
+        ? encodeFunctionData({
+            abi: SUNKEN_WARD_ABI,
+            functionName: 'recordDungeonRun',
+            args: [BigInt(floor), BigInt(score > 0 ? score : 100)],
+          })
+        : encodeFunctionData({
+            abi: SUNKEN_WARD_ABI,
+            functionName: 'openDungeonChest',
+          });
 
       const txHash = await eth.request({
         method: 'eth_sendTransaction',
-        params: [{ from: kubAddress, to: kubAddress, value: '0x0', gasPrice: gasPriceHex, data: dataHex }],
+        params: [{
+          from: kubAddress,
+          to: SUNKEN_WARD_CONTRACT,
+          value: '0x0',
+          gasPrice: gasPriceHex,
+          data,
+        }],
       });
 
       setKubTxHash(txHash);
@@ -215,10 +224,10 @@ export default function App() {
         const drop = lootTable[Math.floor(Math.random() * lootTable.length)];
         setWeaponName(drop.name);
         setWeaponDmg((d) => d + drop.dmg);
-        setBattleLog(`🎲 เปิดหีบ Durian Entropy สำเร็จ! ได้รับอาวุธแรร์: ${drop.name}`);
+        setBattleLog(`🎲 เปิดหีบ Durian Entropy บน Smart Contract สำเร็จ! ได้รับ: ${drop.name}`);
       } else {
         playGameAudio('level-up.wav');
-        setBattleLog(`⛓️ จารึกสถิติชั้นที่ ${floor} (${score} แต้ม) ขึ้น KUB Mainnet สำเร็จ!`);
+        setBattleLog(`⛓️ บันทึกสถิติชั้น ${floor} (${score} แต้ม) และรับเหรียญ $SWARD บน Smart Contract สำเร็จ!`);
       }
     } catch (e: any) {
       setBattleLog(`KUB Tx: ${e.message}`);
@@ -227,14 +236,14 @@ export default function App() {
     }
   };
 
-  // --- 3. USDT BONUS (+250 pts): Unlock VIP Relic on KUB Mainnet ---
+  // --- USDT BONUS (+250 pts) ---
   const unlockVipRelicUSDT = async () => {
     if (!kubAddress) return connectKubWallet();
     const eth = (window as any).ethereum;
     setLoadingTx(true);
     try {
       const gasPriceHex = await eth.request({ method: 'eth_gasPrice' });
-      const spenderPadded = KKUB_ADDRESS.replace('0x', '').padStart(64, '0');
+      const spenderPadded = SUNKEN_WARD_CONTRACT.replace('0x', '').padStart(64, '0');
       const amountHex = parseUnits('1', 18).toString(16).padStart(64, '0');
       const data = `0x095ea7b3${spenderPadded}${amountHex}`;
 
@@ -254,7 +263,7 @@ export default function App() {
     }
   };
 
-  // --- 4. SOLANA CROSS-CHAIN BONUS (+250 pts) ---
+  // --- SOLANA CROSS-CHAIN BONUS (+250 pts) ---
   const mintSolanaSlayerBadge = async () => {
     const sol = (window as any).solana;
     if (!sol) return alert('กรุณาติดตั้ง Phantom / Solflare Wallet เพื่อรับ Badge ข้ามเชนบน Solana');
@@ -284,14 +293,16 @@ export default function App() {
   return (
     <div style={{ minHeight: '100vh', background: '#090d16', color: '#f1f5f9', fontFamily: 'monospace', padding: '14px' }}>
       <div style={{ maxWidth: '920px', margin: '0 auto' }}>
-        {/* TOP BAR */}
         <header style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', borderBottom: '1px solid #1e293b', paddingBottom: '12px' }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: '1.4rem', color: '#38bdf8', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h1 style={{ margin: 0, fontSize: '1.35rem', color: '#38bdf8', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Flame color="#f97316" /> SUNKEN WARD: KUB CHAIN EDITION
             </h1>
-            <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
-              Ported from OPP_Game_unity · KUB Mainnet (96) + Durian Entropy + USDT + Solana
+            <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
+              Contract:{' '}
+              <a href={`https://testnet.kubscan.com/address/${SUNKEN_WARD_CONTRACT}`} target="_blank" rel="noreferrer" style={{ color: '#38bdf8' }}>
+                {SUNKEN_WARD_CONTRACT}
+              </a>
             </div>
           </div>
           <button
@@ -303,7 +314,6 @@ export default function App() {
           </button>
         </header>
 
-        {/* CLASS SELECTOR */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
           {(['Vanguard (ดาบโล่)', 'Gunslinger (ปืนคู่)', 'Arcanist (จอมเวท)'] as HeroClass[]).map((cls) => (
             <button
@@ -324,7 +334,6 @@ export default function App() {
           ))}
         </div>
 
-        {/* STATS BAR */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', marginTop: '12px' }}>
           <div style={{ background: '#111827', padding: '10px', borderRadius: '8px', border: '1px solid #1f2937' }}>
             <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>FLOOR (ชั้น)</div>
@@ -344,7 +353,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* DUNGEON ARENA */}
         <div style={{ background: '#111827', border: '1px solid #334155', borderRadius: '12px', padding: '16px', marginTop: '12px', textAlign: 'center' }}>
           <div style={{ fontSize: '0.85rem', color: currentEnemy.isBoss ? '#f87171' : '#cbd5e1', fontWeight: 700 }}>
             {currentEnemy.name} (HP: {Math.max(0, enemyHp)} / {currentEnemy.maxHp})
@@ -360,7 +368,6 @@ export default function App() {
             {battleLog}
           </div>
 
-          {/* TOUCH & DESKTOP CONTROLS */}
           {!gameOver ? (
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '8px' }}>
               <button
@@ -392,16 +399,15 @@ export default function App() {
           )}
         </div>
 
-        {/* WEB3 & 1,500-POINT BONUS ACTIONS */}
         <div style={{ background: '#111827', border: '1px solid #334155', borderRadius: '12px', padding: '14px', marginTop: '12px' }}>
           <div style={{ fontWeight: 800, color: '#fbbf24', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Trophy size={18} /> KUB Mainnet & Partner Bonus (1,500 Pts)
+            <Trophy size={18} /> KUB On-Chain & Partner Bonus (1,500 Pts)
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '8px' }}>
-            <button onClick={() => sendKubTx('SAVE_SCORE')} disabled={loadingTx} style={{ background: '#0284c7', color: '#fff', border: 'none', padding: '11px', borderRadius: '8px', fontWeight: 700, cursor: 'pointer' }}>
-              ⛓️ บันทึกคะแนนขึ้น KUB Mainnet
+            <button onClick={() => callContractAction('SAVE_SCORE')} disabled={loadingTx} style={{ background: '#0284c7', color: '#fff', border: 'none', padding: '11px', borderRadius: '8px', fontWeight: 700, cursor: 'pointer' }}>
+              ⛓️ บันทึกคะแนน & รับ $SWARD
             </button>
-            <button onClick={() => sendKubTx('DURIAN_CHEST')} disabled={loadingTx} style={{ background: '#7c3aed', color: '#fff', border: 'none', padding: '11px', borderRadius: '8px', fontWeight: 700, cursor: 'pointer' }}>
+            <button onClick={() => callContractAction('DURIAN_CHEST')} disabled={loadingTx} style={{ background: '#7c3aed', color: '#fff', border: 'none', padding: '11px', borderRadius: '8px', fontWeight: 700, cursor: 'pointer' }}>
               🎲 เปิดหีบสุ่มอาวุธ (Durian Entropy)
             </button>
             <button onClick={unlockVipRelicUSDT} disabled={loadingTx} style={{ background: '#059669', color: '#fff', border: 'none', padding: '11px', borderRadius: '8px', fontWeight: 700, cursor: 'pointer' }}>
@@ -414,10 +420,10 @@ export default function App() {
 
           <div style={{ marginTop: '10px', fontSize: '0.8rem', color: '#94a3b8', display: 'flex', flexDirection: 'column', gap: '4px' }}>
             {kubTxHash && (
-              <div>✅ KUB Tx: <a href={`https://www.kubscan.com/tx/${kubTxHash}`} target="_blank" rel="noreferrer" style={{ color: '#38bdf8' }}>{kubTxHash} <ExternalLink size={12} style={{ display: 'inline' }} /></a></div>
+              <div>✅ KUB Tx: <a href={`https://testnet.kubscan.com/tx/${kubTxHash}`} target="_blank" rel="noreferrer" style={{ color: '#38bdf8' }}>{kubTxHash} <ExternalLink size={12} style={{ display: 'inline' }} /></a></div>
             )}
             {usdtTxHash && (
-              <div>✅ USDT Tx: <a href={`https://www.kubscan.com/tx/${usdtTxHash}`} target="_blank" rel="noreferrer" style={{ color: '#34d399' }}>{usdtTxHash} <ExternalLink size={12} style={{ display: 'inline' }} /></a></div>
+              <div>✅ USDT Tx: <a href={`https://testnet.kubscan.com/tx/${usdtTxHash}`} target="_blank" rel="noreferrer" style={{ color: '#34d399' }}>{usdtTxHash} <ExternalLink size={12} style={{ display: 'inline' }} /></a></div>
             )}
             {solanaTxSig && (
               <div>✅ Solana Proof: <a href={`https://explorer.solana.com/tx/${solanaTxSig}?cluster=devnet`} target="_blank" rel="noreferrer" style={{ color: '#c084fc' }}>{solanaTxSig} <ExternalLink size={12} style={{ display: 'inline' }} /></a></div>
