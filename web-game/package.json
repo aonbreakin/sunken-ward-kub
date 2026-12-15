@@ -10,8 +10,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@solana/web3.js": "^3.2.1",
+    "lucide-react": "^1.92.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "viem": "^2.58.13"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

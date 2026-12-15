@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { encodeFunctionData, parseAbi, parseUnits } from 'viem';
 import { Connection, PublicKey, Transaction, SystemProgram } from '@solana/web3.js';
 import { Wallet, Trophy, ExternalLink, Flame } from 'lucide-react';
