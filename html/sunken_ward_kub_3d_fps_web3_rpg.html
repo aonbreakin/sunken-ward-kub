@@ -1,0 +1,3015 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sunken Ward KUB — 3D FPS RPG on Bitkub Chain</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', '"Space Grotesk"', 'sans-serif'],
+            display: ['"Cinzel"', '"Noto Sans Thai"', 'serif'],
+            mono: ['"Space Grotesk"', 'monospace'],
+          },
+          colors: {
+            kub: {
+              green: '#00D66B',
+              dark: '#070B0E',
+              panel: '#0F161D',
+              border: '#1E2D3B',
+              gold: '#F5B041',
+              crimson: '#E74C3C',
+              arcane: '#9B59B6'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background-color: #070B0E;
+      color: #E2E8F0;
+      overflow-x: hidden;
+      font-family: 'Noto Sans Thai', 'Space Grotesk', sans-serif;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070B0E; }
+    ::-webkit-scrollbar-thumb { background: #1E2D3B; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #00D66B; }
+
+    /* Game Canvas styling */
+    #fpsCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(0, 214, 107, 0.25); }
+      50% { box-shadow: 0 0 24px rgba(0, 214, 107, 0.55); }
+    }
+    .kub-glow {
+      animation: pulseGlow 2.8s infinite ease-in-out;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .float-slow {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+
+    .glass-panel {
+      background: rgba(15, 22, 29, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(30, 45, 59, 0.95);
+    }
+  </style>
+</head>
+<body class="bg-kub-dark text-slate-100 min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR (Responsive 360px+) -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-kub-border px-2.5 sm:px-4 py-2">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2 cursor-pointer" onclick="app.navigate('home')">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-800 flex items-center justify-center border border-emerald-400/40 shadow-lg">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+            <path d="M12 8v8M8 12h8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-display font-bold text-sm sm:text-base tracking-wide text-amber-400">SUNKEN WARD</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">KUB</span>
+          </div>
+          <p class="text-[10px] text-slate-400 leading-none hidden sm:block">3D FPS Dungeon RPG • Bitkub Chain Studio</p>
+        </div>
+      </div>
+
+      <!-- Navigation Pills -->
+      <nav class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto max-w-full py-0.5 order-3 md:order-2 w-full md:w-auto justify-between md:justify-center">
+        <button onclick="app.navigate('home')" data-nav="home" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 whitespace-nowrap">
+          <span>🏰</span><span>หน้าแรก</span>
+        </button>
+        <button onclick="app.navigate('game')" data-nav="game" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 whitespace-nowrap">
+          <span>⚔️</span><span>เล่นเกม</span>
+        </button>
+        <button onclick="app.navigate('dungeons')" data-nav="dungeons" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 whitespace-nowrap">
+          <span>🗺️</span><span>ดันเจี้ยน</span>
+        </button>
+        <button onclick="app.navigate('classes')" data-nav="classes" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 whitespace-nowrap relative">
+          <span>🛡️</span><span>อาชีพ</span>
+          <span id="navClassBadge" class="hidden w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+        </button>
+        <button onclick="app.navigate('profile')" data-nav="profile" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 whitespace-nowrap">
+          <span>👤</span><span>โปรไฟล์</span>
+        </button>
+        <button onclick="app.navigate('community')" data-nav="community" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 whitespace-nowrap">
+          <span>💬</span><span>กิลด์</span>
+        </button>
+        <button onclick="app.navigate('market')" data-nav="market" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 whitespace-nowrap">
+          <span>💎</span><span>NFT Market</span>
+        </button>
+      </nav>
+
+      <!-- Wallet & Audio Controls -->
+      <div class="flex items-center gap-1.5 order-2 md:order-3">
+        <button id="muteBtn" onclick="sound.toggleMute()" title="เปิด/ปิดเสียง" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs">
+          🔊
+        </button>
+        <button id="walletHeaderBtn" onclick="app.openWalletModal()" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 border bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/40">
+          <span class="w-2 h-2 rounded-full bg-slate-400" id="walletStatusDot"></span>
+          <span id="walletHeaderLabel">Connect KUB</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION BANNER -->
+  <div id="toastContainer" class="fixed top-16 right-3 left-3 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- MAIN CONTENT VIEWS -->
+  <main class="flex-1 flex flex-col w-full max-w-7xl mx-auto">
+
+    <!-- ==================== VIEW 1: HOME (หน้าแรก) ==================== -->
+    <section id="view-home" class="view-section p-3 sm:p-6 flex-1 flex flex-col justify-center">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+        <!-- Hero Banner -->
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-5 sm:p-8 border border-slate-800 relative overflow-hidden">
+          <div class="absolute -right-12 -top-12 w-48 h-48 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
+          <div class="absolute -left-12 -bottom-12 w-48 h-48 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
+
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium mb-4">
+            <span>⚡ Pure JS 3D Raycast FPS</span>
+            <span>•</span>
+            <span>Bitkub Chain Testnet</span>
+          </div>
+
+          <h1 class="font-display text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white leading-tight mb-3">
+            พิชิตดันเจี้ยนต้องสาป <br/>
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-emerald-300 to-teal-400">SUNKEN WARD KUB</span>
+          </h1>
+
+          <p class="text-slate-300 text-xs sm:text-sm leading-relaxed mb-6 max-w-2xl">
+            ออกผจญภัยในมุมมองบุคคลที่หนึ่ง (3D FPS) ท่ามกลางป่าโบราณและสุสานใต้พิภพ เริ่มเล่นได้ทันทีในฐานะ <strong class="text-white">Guest (อาชีพ Novice)</strong> เก็บเลเวลจนถึง <strong class="text-amber-400">Level 5</strong> แล้วเชื่อมต่อ <strong class="text-emerald-400">KUB Wallet</strong> เพื่อปลดล็อกสายอาชีพขั้นสูง ดันเจี้ยนระดับตำนาน และซื้อขายตัวละคร NFT!
+          </p>
+
+          <!-- Primary CTA Buttons -->
+          <div class="flex flex-col sm:flex-row gap-3 mb-6">
+            <button onclick="app.continueOrStartGame()" class="px-5 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2 kub-glow">
+              <span>⚔️</span>
+              <span id="homePrimaryCtaText">เข้าสู่ดันเจี้ยนทันที (เล่นต่อ)</span>
+            </button>
+            <button onclick="app.confirmNewGame()" class="px-4 py-3.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+              <span>🔄</span>
+              <span>เริ่มเกมใหม่ (Reset Guest)</span>
+            </button>
+          </div>
+
+          <!-- Quick Feature Pills -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+              <div class="text-emerald-400 font-bold mb-0.5">1. Guest ทันที</div>
+              <div class="text-slate-400 text-[11px]">ไม่ต้องสมัคร เซฟลงเครื่องอัตโนมัติ</div>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+              <div class="text-amber-400 font-bold mb-0.5">2. Lv.5 เปลี่ยนอาชีพ</div>
+              <div class="text-slate-400 text-[11px]">Vanguard / Duelist / Alchemist</div>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+              <div class="text-purple-400 font-bold mb-0.5">3. KUB Wallet</div>
+              <div class="text-slate-400 text-[11px]">ผูกอาชีพ & รับยอด tKUB</div>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+              <div class="text-sky-400 font-bold mb-0.5">4. NFT & Guild</div>
+              <div class="text-slate-400 text-[11px]">ซื้อขายฮีโร่ NFT และแชทกิลด์</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Current Save & Status Card -->
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-5 border border-slate-800 flex flex-col gap-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div>
+              <span class="text-[11px] uppercase tracking-wider text-slate-400">สถานะนักผจญภัยปัจจุบัน</span>
+              <h2 class="text-lg font-bold text-white flex items-center gap-2" id="homeHeroName">
+                <span>Novice Wanderer</span>
+              </h2>
+            </div>
+            <span id="homeClassBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700">
+              Novice • Lv.1
+            </span>
+          </div>
+
+          <!-- Progress Stats -->
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-900/90 rounded-xl p-3 border border-slate-800">
+              <div class="text-[11px] text-slate-400">เลเวล / XP</div>
+              <div class="text-sm sm:text-base font-bold text-amber-400" id="homeStatLv">Lv.1 (0%)</div>
+            </div>
+            <div class="bg-slate-900/90 rounded-xl p-3 border border-slate-800">
+              <div class="text-[11px] text-slate-400">เหรียญทอง</div>
+              <div class="text-sm sm:text-base font-bold text-yellow-300" id="homeStatGold">0 G</div>
+            </div>
+            <div class="bg-slate-900/90 rounded-xl p-3 border border-slate-800">
+              <div class="text-[11px] text-slate-400">ห้องที่พิชิต</div>
+              <div class="text-sm sm:text-base font-bold text-emerald-400" id="homeStatRooms">0 ห้อง</div>
+            </div>
+          </div>
+
+          <!-- Wallet Box -->
+          <div class="bg-slate-900/95 rounded-xl p-3.5 border border-slate-800">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-semibold text-slate-300">KUB Chain Identity</span>
+              <span id="homeNetworkTag" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">Guest Local Mode</span>
+            </div>
+            <p id="homeWalletDesc" class="text-xs text-slate-400 mb-3">
+              คุณกำลังเล่นในโหมด Guest สามารถเล่นได้ฟรีทันที และเชื่อมต่อ KUB Wallet เมื่อถึง Level 5 เพื่อปลดล็อกอาชีพขั้นสูง
+            </p>
+            <div class="flex gap-2">
+              <button onclick="app.openWalletModal()" class="flex-1 py-2 px-3 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition">
+                🔗 จัดการ KUB Wallet
+              </button>
+              <button onclick="app.navigate('dungeons')" class="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">
+                🗺️ เลือกห้องดันเจี้ยน
+              </button>
+            </div>
+          </div>
+
+          <!-- Controls Quick Guide -->
+          <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800/80 text-[11px] text-slate-400 space-y-1">
+            <div class="font-semibold text-slate-200">🎮 การควบคุม (PC & มือถือ):</div>
+            <div>• <strong>คอมพิวเตอร์:</strong> WASD เดิน, คลิกจอเพื่อล็อกเมาส์หันซ้าย-ขวา-บน-ล่าง, คลิกซ้าย/F โจมตี, E ใช้สกิล, Space กระโดด</div>
+            <div>• <strong>มือถือ / แท็บเล็ต:</strong> จอยสติ๊กซ้ายเดิน, ลากหน้าจอหันมุมมอง, ปุ่มขวาเอี้ยวตัว/โจมตี/สกิล/กระโดด</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: 3D FPS GAME (หน้าเกม) ==================== -->
+    <section id="view-game" class="view-section hidden flex-1 flex flex-col p-1.5 sm:p-3">
+      <!-- Top Game HUD Strip -->
+      <div class="glass-panel rounded-xl p-2 mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span id="hudClassBadge" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 font-bold text-amber-300">
+            Novice Lv.1
+          </span>
+          <div>
+            <div class="font-bold text-white text-xs sm:text-sm" id="hudDungeonRoomTitle">ดันเจี้ยน 1: ป่าโบราณ • ห้อง 1/3</div>
+            <div class="text-[10px] text-slate-400" id="hudObjectiveText">กำจัดมอนสเตอร์ทั้งหมดเพื่อเปิดประตูห้องถัดไป</div>
+          </div>
+        </div>
+
+        <!-- HP / MP / XP Bars -->
+        <div class="flex items-center gap-2 sm:gap-3 flex-1 max-w-md min-w-[200px]">
+          <div class="flex-1">
+            <div class="flex justify-between text-[10px] mb-0.5">
+              <span class="text-rose-400 font-bold">HP</span>
+              <span id="hudHpText" class="font-mono text-slate-200">100/100</span>
+            </div>
+            <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+              <div id="hudHpBar" class="h-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-150" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="flex-1">
+            <div class="flex justify-between text-[10px] mb-0.5">
+              <span class="text-sky-400 font-bold">MP/SP</span>
+              <span id="hudMpText" class="font-mono text-slate-200">50/50</span>
+            </div>
+            <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+              <div id="hudMpBar" class="h-full bg-gradient-to-r from-sky-600 to-cyan-400 transition-all duration-150" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="flex-1">
+            <div class="flex justify-between text-[10px] mb-0.5">
+              <span class="text-amber-400 font-bold">XP</span>
+              <span id="hudXpText" class="font-mono text-slate-200">0/100</span>
+            </div>
+            <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+              <div id="hudXpBar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="flex items-center gap-1.5">
+          <span class="px-2 py-1 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 font-mono text-xs" id="hudGoldText">0 G</span>
+          <button onclick="game.toggleAutoAttack()" id="autoAtkBtn" class="px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold">
+            Auto: ON
+          </button>
+          <button onclick="app.demoBoostLv5()" title="เร่งเลเวลถึง Lv.5 เพื่อทดสอบระบบเปลี่ยนอาชีพและ KUB Wallet" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-[11px] font-semibold">
+            ⚡ Boost Lv.5
+          </button>
+          <button onclick="app.navigate('dungeons')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px]">
+            เปลี่ยนห้อง
+          </button>
+        </div>
+      </div>
+
+      <!-- 3D VIEWPORT CONTAINER -->
+      <div id="viewportWrapper" class="relative flex-1 min-h-[400px] sm:min-h-[480px] rounded-2xl overflow-hidden border border-slate-800 bg-black shadow-2xl">
+        <canvas id="fpsCanvas"></canvas>
+
+        <!-- Boss Health Bar Overlay -->
+        <div id="bossHudBanner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 w-[88%] max-w-md glass-panel rounded-xl px-3 py-2 border border-rose-500/50 pointer-events-none">
+          <div class="flex justify-between items-center text-xs mb-1">
+            <span class="font-display font-bold text-rose-400 flex items-center gap-1.5">
+              <span>👹</span><span id="bossNameLabel">BOSS</span>
+            </span>
+            <span id="bossHpLabel" class="font-mono text-rose-200 text-[11px]">500/500</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-rose-900">
+            <div id="bossHpBar" class="h-full bg-gradient-to-r from-rose-700 via-red-500 to-amber-500 transition-all duration-100" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Pointer Lock Hint (Desktop) -->
+        <div id="pointerLockHint" class="hidden sm:flex absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-950/75 border border-slate-700/80 text-[11px] text-slate-300 items-center gap-2 pointer-events-none">
+          <span>🖱️ คลิกบนฉากเพื่อล็อกเมาส์หันมุมมอง (ESC เพื่อปลดล็อก) หรือใช้ปุ่มด้านล่าง</span>
+        </div>
+
+        <!-- Level 5 Awakening Prompt Floating Banner -->
+        <div id="lv5AlertBanner" class="hidden absolute top-14 left-1/2 -translate-x-1/2 w-[92%] max-w-md glass-panel rounded-xl p-3 border-2 border-amber-400 shadow-xl z-20 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-amber-300">✨ ถึง Level 5 แล้ว! ปลดล็อกการเปลี่ยนอาชีพ</div>
+            <div class="text-[11px] text-slate-300">เชื่อมต่อ KUB Wallet เพื่อเลือก Vanguard, Duelist หรือ Alchemist</div>
+          </div>
+          <button onclick="app.navigate('classes')" class="px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs whitespace-nowrap">
+            เลือกอาชีพเลย
+          </button>
+        </div>
+
+        <!-- Room Cleared / Next Room Portal Overlay -->
+        <div id="roomClearBanner" class="hidden absolute top-16 left-1/2 -translate-x-1/2 w-[90%] max-w-sm glass-panel rounded-xl p-3 border border-emerald-400/70 text-center z-20">
+          <div class="text-sm font-bold text-emerald-300 mb-1" id="roomClearTitle">🎉 เคลียร์ห้องสำเร็จ!</div>
+          <p class="text-xs text-slate-300 mb-2.5" id="roomClearDesc">ประตูวาร์ปสีเขียวเปิดออกแล้ว เดินเข้าประตูหรือกดปุ่มเพื่อไปห้องถัดไป</p>
+          <button onclick="game.advanceRoom()" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">
+            🚪 ไปยังห้องถัดไปทันที
+          </button>
+        </div>
+
+        <!-- Defeat Overlay -->
+        <div id="defeatOverlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center z-30">
+          <div class="text-4xl mb-2">💀</div>
+          <h3 class="font-display text-2xl font-bold text-rose-400 mb-1">คุณพ่ายแพ้ในดันเจี้ยน</h3>
+          <p class="text-xs sm:text-sm text-slate-300 max-w-sm mb-4">ไม่ต้องกังวล เลเวล ไอเทม และความคืบหน้าของตัวละครยังคงถูกบันทึกไว้อย่างปลอดภัย</p>
+          <div class="flex gap-2.5">
+            <button onclick="game.respawnCurrentRoom()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm">
+              🔄 ฟื้นคืนชีพในห้องเดิม
+            </button>
+            <button onclick="app.navigate('dungeons')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs sm:text-sm border border-slate-700">
+              🗺️ กลับหน้าเลือกดันเจี้ยน
+            </button>
+          </div>
+        </div>
+
+        <!-- TOUCH & ON-SCREEN CONTROLS OVERLAY (Mobile & Desktop Accessible) -->
+        <!-- Left Virtual Joystick (Move Forward/Back/Strafe) -->
+        <div id="joystickZone" class="absolute bottom-4 left-4 w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-slate-900/45 border-2 border-slate-500/40 backdrop-blur-[2px] flex items-center justify-center touch-none z-10">
+          <div id="joystickKnob" class="w-11 h-11 rounded-full bg-emerald-400/70 border-2 border-white/80 shadow-lg pointer-events-none transition-transform duration-75"></div>
+          <span class="absolute -top-5 text-[10px] text-slate-300/80 font-medium pointer-events-none">เดิน (WASD)</span>
+        </div>
+
+        <!-- Right Strafe / Turn & Action Cluster -->
+        <div class="absolute bottom-4 right-3 sm:right-4 flex flex-col items-end gap-2 z-10">
+          <!-- Turn / Strafe Row -->
+          <div class="flex items-center gap-1.5">
+            <button id="btnTurnLeft" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-slate-900/65 active:bg-emerald-500/50 border border-slate-500/50 text-white font-bold text-sm flex flex-col items-center justify-center">
+              <span>↺</span>
+              <span class="text-[9px] text-slate-300">หันซ้าย</span>
+            </button>
+            <button id="btnStrafeLeft" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-slate-900/65 active:bg-emerald-500/50 border border-slate-500/50 text-white font-bold text-sm flex flex-col items-center justify-center">
+              <span>◀</span>
+              <span class="text-[9px] text-slate-300">เอี้ยวซ้าย</span>
+            </button>
+            <button id="btnStrafeRight" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-slate-900/65 active:bg-emerald-500/50 border border-slate-500/50 text-white font-bold text-sm flex flex-col items-center justify-center">
+              <span>▶</span>
+              <span class="text-[9px] text-slate-300">เอี้ยวขวา</span>
+            </button>
+            <button id="btnTurnRight" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-slate-900/65 active:bg-emerald-500/50 border border-slate-500/50 text-white font-bold text-sm flex flex-col items-center justify-center">
+              <span>↻</span>
+              <span class="text-[9px] text-slate-300">หันขวา</span>
+            </button>
+          </div>
+
+          <!-- Jump / Skill / Attack Row -->
+          <div class="flex items-center gap-2">
+            <button id="btnJump" onclick="game.jump()" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-sky-600/75 active:bg-sky-400 border-2 border-sky-300/60 text-white font-bold text-xs flex flex-col items-center justify-center shadow-lg">
+              <span>⬆️</span>
+              <span class="text-[10px]">กระโดด</span>
+            </button>
+            <button id="btnSkill" onclick="game.useSkill()" class="w-13 h-13 sm:w-15 sm:h-15 p-2 rounded-full bg-purple-600/80 active:bg-purple-400 border-2 border-purple-300/70 text-white font-bold text-xs flex flex-col items-center justify-center shadow-lg">
+              <span>✨</span>
+              <span class="text-[10px]" id="hudSkillBtnName">สกิล (E)</span>
+            </button>
+            <button id="btnAttack" onclick="game.manualAttack()" class="w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-gradient-to-br from-rose-500 to-amber-600 active:scale-95 border-2 border-amber-200/80 text-white font-extrabold text-xs flex flex-col items-center justify-center shadow-xl">
+              <span class="text-lg">⚔️</span>
+              <span class="text-[10px]">โจมตี</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: DUNGEONS & ROOMS (เลือกดันเจี้ยนแบบห้องๆ) ==================== -->
+    <section id="view-dungeons" class="view-section hidden p-3 sm:p-6">
+      <div class="mb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-white">🗺️ เลือกดันเจี้ยนและห้องผจญภัย</h2>
+          <p class="text-xs sm:text-sm text-slate-400">
+            แต่ละดันเจี้ยนแบ่งเป็นห้องย่อย 3 ห้อง (ห้องโถง -> ห้องกับดัก -> ห้องบอส) อาชีพ <span class="text-amber-300 font-semibold">Novice</span> เข้าได้เฉพาะดันเจี้ยนแรก เชื่อมต่อ KUB Wallet และเปลี่ยนอาชีพ Lv.5 เพื่อปลดล็อกดันเจี้ยนระดับสูง
+          </p>
+        </div>
+        <button onclick="app.navigate('game')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs self-start sm:self-auto">
+          ⚔️ กลับเข้าฉากต่อสู้
+        </button>
+      </div>
+
+      <div id="dungeonGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: CLASS AWAKENING (หน้าเลือกอาชีพ Lv.5) ==================== -->
+    <section id="view-classes" class="view-section hidden p-3 sm:p-6">
+      <div class="glass-panel rounded-2xl p-4 sm:p-6 border border-slate-800 mb-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-semibold mb-2">
+              <span>🌟 Level 5 Class Awakening</span>
+            </div>
+            <h2 class="font-display text-xl sm:text-2xl font-bold text-white">หอคอยเปลี่ยนอาชีพ (Class Sanctuary)</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+              เงื่อนไขการเปลี่ยนอาชีพ: ตัวละครต้องมี <strong class="text-amber-400">Level 5 ขึ้นไป</strong> และต้อง <strong class="text-emerald-400">เชื่อมต่อ KUB Wallet (สมัครสมาชิก)</strong> แล้วเท่านั้น ระบบจะจดจำอาชีพของคุณผูกกับ Address บน Bitkub Chain
+            </p>
+          </div>
+
+          <!-- Requirement Checklist Box -->
+          <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 min-w-[260px] space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-300">1. เลเวลตัวละคร (Lv.5+):</span>
+              <span id="reqLvStatus" class="font-bold text-rose-400">ยังไม่ถึง (Lv.1)</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-300">2. เชื่อมต่อ KUB Wallet:</span>
+              <span id="reqWalletStatus" class="font-bold text-rose-400">ยังไม่เชื่อมต่อ</span>
+            </div>
+            <div class="pt-1 flex gap-2">
+              <button onclick="app.demoBoostLv5()" class="flex-1 py-1.5 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-semibold text-[11px]">
+                ⚡ เร่งถึง Lv.5
+              </button>
+              <button onclick="app.openWalletModal()" class="flex-1 py-1.5 px-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-semibold text-[11px]">
+                🔗 Connect KUB
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Class Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="classCardsGrid">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: CHARACTER PROFILE (หน้าโปรไฟล์ตัวละคร) ==================== -->
+    <section id="view-profile" class="view-section hidden p-3 sm:p-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Hero Card & Identity -->
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-5 border border-slate-800 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">ข้อมูลตัวละคร & Web3 Soulbound</span>
+              <span id="profileWalletBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">Guest Local</span>
+            </div>
+
+            <!-- Visual Hero Crest -->
+            <div class="rounded-2xl bg-gradient-to-b from-slate-800/80 to-slate-950 border border-slate-700/80 p-5 text-center mb-4 relative overflow-hidden">
+              <div id="profileClassEmoji" class="text-5xl mb-2 float-slow">🗡️</div>
+              <h3 id="profileName" class="font-display text-xl font-bold text-white">Novice Wanderer</h3>
+              <p id="profileClassTitle" class="text-xs text-amber-400 font-semibold mt-0.5">อาชีพ: Novice (ผู้เริ่มต้น)</p>
+              <div class="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-xs">
+                <span>Level <strong id="profileLevel" class="text-emerald-400">1</strong></span>
+                <span>•</span>
+                <span>Power Score: <strong id="profilePower" class="text-amber-300">120</strong></span>
+              </div>
+            </div>
+
+            <!-- Detailed Attributes -->
+            <div class="grid grid-cols-2 gap-2.5 text-xs mb-4">
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 flex justify-between">
+                <span class="text-slate-400">พลังชีวิตสูงสุด (Max HP)</span>
+                <span id="statMaxHp" class="font-bold text-rose-400">100</span>
+              </div>
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 flex justify-between">
+                <span class="text-slate-400">พลังโจมตี (ATK)</span>
+                <span id="statAtk" class="font-bold text-amber-400">18</span>
+              </div>
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 flex justify-between">
+                <span class="text-slate-400">พลังป้องกัน (DEF)</span>
+                <span id="statDef" class="font-bold text-sky-400">5</span>
+              </div>
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 flex justify-between">
+                <span class="text-slate-400">อัตราคริติคอล (CRIT)</span>
+                <span id="statCrit" class="font-bold text-emerald-400">10%</span>
+              </div>
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 flex justify-between">
+                <span class="text-slate-400">ความเร็วโจมตี (SPD)</span>
+                <span id="statSpd" class="font-bold text-purple-400">1.0x</span>
+              </div>
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 flex justify-between">
+                <span class="text-slate-400">เหรียญทองสะสม</span>
+                <span id="statGold" class="font-bold text-yellow-300">0 G</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upgrade Stats with Gold -->
+          <div class="bg-slate-900/90 rounded-xl p-3 border border-slate-800">
+            <div class="text-xs font-bold text-white mb-2">⚒️ ตีบวกอุปกรณ์ด้วยเหรียญทอง (อัปเกรดถาวร)</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="app.upgradeGear('weapon')" class="py-2 px-3 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-semibold transition">
+                ⚔️ อัปเกรดอาวุธ (+5 ATK)<br/><span class="text-[10px] text-slate-300" id="upgWeaponCost">ใช้ 50 G</span>
+              </button>
+              <button onclick="app.upgradeGear('armor')" class="py-2 px-3 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-xs font-semibold transition">
+                🛡️ อัปเกรดชุดเกราะ (+25 HP)<br/><span class="text-[10px] text-slate-300" id="upgArmorCost">ใช้ 50 G</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wallet Binding & Achievements -->
+        <div class="lg:col-span-7 flex flex-col gap-5">
+          <div class="glass-panel rounded-2xl p-5 border border-slate-800">
+            <h3 class="font-display text-lg font-bold text-white mb-3">🔐 การผูกบัญชี KUB Wallet & บันทึกความคืบหน้า</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-4">
+              <div class="bg-slate-900 p-3 rounded-xl border border-slate-800">
+                <div class="text-slate-400 mb-1">ที่อยู่กระเป๋า (Wallet Address)</div>
+                <div id="profileWalletAddr" class="font-mono font-bold text-emerald-400">ยังไม่เชื่อมต่อ (Guest)</div>
+              </div>
+              <div class="bg-slate-900 p-3 rounded-xl border border-slate-800">
+                <div class="text-slate-400 mb-1">เครือข่ายจาก KUB Studio</div>
+                <div id="profileNetworkName" class="font-semibold text-slate-200">Local Browser Storage</div>
+              </div>
+              <div class="bg-slate-900 p-3 rounded-xl border border-slate-800">
+                <div class="text-slate-400 mb-1">ยอดคงเหลือ tKUB</div>
+                <div id="profileTkubBalance" class="font-mono font-bold text-amber-300">0.00 tKUB</div>
+              </div>
+              <div class="bg-slate-900 p-3 rounded-xl border border-slate-800">
+                <div class="text-slate-400 mb-1">อาชีพที่จดจำไว้กับ Address นี้</div>
+                <div id="profileBoundClass" class="font-bold text-purple-300">Novice (ยังไม่ผูกอาชีพขั้นสูง)</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="app.openWalletModal()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">
+                จัดการการเชื่อมต่อ KUB Wallet
+              </button>
+              <button onclick="app.navigate('market')" class="px-4 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-300 font-semibold text-xs">
+                💎 นำตัวละครนี้ไป Mint / ขายใน NFT Market
+              </button>
+            </div>
+          </div>
+
+          <!-- Dungeon & Combat Records -->
+          <div class="glass-panel rounded-2xl p-5 border border-slate-800 flex-1">
+            <h3 class="font-display text-lg font-bold text-white mb-3">🏆 บันทึกความสำเร็จ (Achievements & Progress)</h3>
+            <div id="achievementsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 6: SOCIAL COMMUNITY (กิลด์ & คอมมูนิตี้) ==================== -->
+    <section id="view-community" class="view-section hidden p-3 sm:p-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Guild Feed & Post Composer -->
+        <div class="lg:col-span-8 glass-panel rounded-2xl p-4 sm:p-5 border border-slate-800">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="font-display text-xl font-bold text-white">💬 ลานกิลด์นักผจญภัย (Social Community)</h2>
+              <p class="text-xs text-slate-400">แลกเปลี่ยนเทคนิคลงดันเจี้ยน หาปาร์ตี้ล่าบอส และแชร์บิลด์อาชีพบน Bitkub Chain</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-semibold">
+              🟢 ออนไลน์ 128 คน
+            </span>
+          </div>
+
+          <!-- New Post Box -->
+          <form onsubmit="community.submitPost(event)" class="bg-slate-900/90 rounded-xl p-3 border border-slate-800 mb-4">
+            <div class="flex gap-2 mb-2">
+              <select id="postTagSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-amber-300 font-semibold outline-none">
+                <option value="หาปาร์ตี้บอส">🔥 หาปาร์ตี้บอส</option>
+                <option value="รีวิวอาชีพ">🛡️ รีวิวอาชีพ</option>
+                <option value="ซื้อขาย NFT">💎 ซื้อขาย NFT</option>
+                <option value="พูดคุยทั่วไป">💬 พูดคุยทั่วไป</option>
+              </select>
+              <input id="postInput" type="text" maxlength="160" placeholder="เขียนข้อความถึงนักผจญภัยคนอื่นในกิลด์..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] text-slate-400" id="postAuthorPreview">โพสต์ในนาม: Novice Wanderer (Guest)</span>
+              <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
+                ส่งข้อความ
+              </button>
+            </div>
+          </form>
+
+          <!-- Feed List -->
+          <div id="communityFeedList" class="space-y-3 max-h-[460px] overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Leaderboard -->
+        <div class="lg:col-span-4 glass-panel rounded-2xl p-4 sm:p-5 border border-slate-800">
+          <h3 class="font-display text-lg font-bold text-amber-400 mb-1">🏅 ทำเนียบผู้พิชิต KUB</h3>
+          <p class="text-xs text-slate-400 mb-4">อันดับนักผจญภัยที่มี Power Score สูงสุดบนเครือข่าย</p>
+          <div id="leaderboardList" class="space-y-2.5 text-xs">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 7: NFT CHARACTER MARKETPLACE (ตลาดซื้อขายตัวละคร NFT) ==================== -->
+    <section id="view-market" class="view-section hidden p-3 sm:p-6">
+      <!-- Header Banner -->
+      <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-slate-800 mb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30 text-xs font-semibold mb-1.5">
+            <span>💎 KAP-72 Character NFT Exchange</span>
+          </div>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-white">ตลาดซื้อขายตัวละครฮีโร่ (NFT Trade)</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">
+            นำตัวละครที่เปลี่ยนอาชีพแล้ว (Lv.5+) มาสร้างเป็น NFT (Mint) เพื่อตั้งขายรับเหรียญ <strong class="text-emerald-400">tKUB</strong> หรือซื้อตัวละครระดับสูงจากผู้เล่นอื่นมาใช้งานได้ทันที!
+          </p>
+        </div>
+
+        <div class="bg-slate-900/95 border border-slate-700 rounded-xl p-3.5 min-w-[250px]">
+          <div class="text-[11px] text-slate-400">กระเป๋า KUB ของคุณ</div>
+          <div class="text-base font-mono font-bold text-emerald-400 mb-2" id="marketBalanceLabel">0.00 tKUB (ยังไม่เชื่อมต่อ)</div>
+          <div class="flex gap-2">
+            <button onclick="nftMarket.openMintModal()" class="flex-1 py-2 px-3 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow">
+              ✨ Mint & ตั้งขายตัวละคร
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- My Owned NFTs Section -->
+      <div class="mb-6">
+        <h3 class="font-display text-base sm:text-lg font-bold text-white mb-3">🎒 ตัวละคร NFT ในครอบครองของคุณ (สลับตัวเล่นได้)</h3>
+        <div id="myNftGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Marketplace Listings -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-display text-base sm:text-lg font-bold text-amber-300">🛒 รายการตัวละคร NFT ที่วางขายในตลาด</h3>
+          <span class="text-xs text-slate-400">ซื้อขายด้วย tKUB บน Bitkub Chain Testnet</span>
+        </div>
+        <div id="marketListingsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: KUB WALLET CONNECTION ==================== -->
+  <div id="walletModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-5 border border-emerald-500/40 shadow-2xl relative">
+      <button onclick="app.closeWalletModal()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
+
+      <div class="flex items-center gap-2.5 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-xl">
+          🦊
+        </div>
+        <div>
+          <h3 class="font-display text-lg font-bold text-white">KUB Wallet & Studio RPC</h3>
+          <p class="text-xs text-emerald-400" id="modalNetworkName">Network: Bitkub Chain Testnet (Chain ID: 25925)</p>
+        </div>
+      </div>
+
+      <!-- Connected State Box -->
+      <div id="walletConnectedBox" class="hidden space-y-3 mb-4">
+        <div class="bg-slate-900 rounded-xl p-3.5 border border-emerald-500/30 space-y-2 text-xs">
+          <div class="flex justify-between">
+            <span class="text-slate-400">สถานะ:</span>
+            <span class="text-emerald-400 font-bold">● เชื่อมต่อแล้ว (Verified)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Address:</span>
+            <span id="modalFullAddress" class="font-mono text-white font-semibold">0x71C...9A4E</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">ยอดคงเหลือ:</span>
+            <span id="modalTkubBalance" class="font-mono text-amber-300 font-bold">25.00 tKUB</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">เครือข่าย (Studio):</span>
+            <span class="text-sky-300 font-semibold">Bitkub Chain Testnet (Studio)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">อาชีพที่ผูกกับกระเป๋านี้:</span>
+            <span id="modalBoundClass" class="text-purple-300 font-bold">Novice</span>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button onclick="wallet.faucetTkub()" class="flex-1 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-semibold text-xs">
+            🚰 รับ tKUB Faucet (+10 tKUB)
+          </button>
+          <button onclick="wallet.disconnect()" class="flex-1 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-semibold text-xs">
+            🔌 ยกเลิกการเชื่อมต่อ
+          </button>
+        </div>
+      </div>
+
+      <!-- Disconnected State Box -->
+      <div id="walletDisconnectedBox" class="space-y-2.5 mb-3">
+        <p class="text-xs text-slate-300 mb-3">
+          เลือกวิธีเชื่อมต่อกระเป๋า KUB Wallet เพื่อสมัครสมาชิก ปลดล็อกอาชีพขั้นสูงที่ Level 5 และซื้อขายตัวละคร NFT:
+        </p>
+        <button onclick="wallet.connect('studio')" class="w-full p-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-between shadow-lg">
+          <span class="flex items-center gap-2"><span>⚡</span><span>เชื่อมต่อ KUB Studio Wallet (ทดสอบทันที)</span></span>
+          <span>→</span>
+        </button>
+        <button onclick="wallet.connect('bitkubnext')" class="w-full p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs sm:text-sm flex items-center justify-between">
+          <span class="flex items-center gap-2"><span>🟢</span><span>Bitkub NEXT Social Wallet</span></span>
+          <span class="text-[11px] text-emerald-400">Testnet</span>
+        </button>
+        <button onclick="wallet.connect('injected')" class="w-full p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs sm:text-sm flex items-center justify-between">
+          <span class="flex items-center gap-2"><span>🦊</span><span>MetaMask / Web3 Provider</span></span>
+          <span class="text-[11px] text-slate-400">Chain 25925</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MINT & LIST HERO NFT ==================== -->
+  <div id="mintNftModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-5 border border-purple-500/40 shadow-2xl relative">
+      <button onclick="nftMarket.closeMintModal()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
+      <h3 class="font-display text-lg font-bold text-white mb-1">✨ Mint ตัวละครเป็น Sunken Ward NFT</h3>
+      <p class="text-xs text-slate-400 mb-4">สร้างโทเคน KAP-72 จากตัวละครปัจจุบันของคุณ และตั้งราคาขายเป็น tKUB</p>
+
+      <div class="bg-slate-900 rounded-xl p-3.5 border border-slate-800 mb-4 text-xs space-y-1.5">
+        <div class="flex justify-between"><span class="text-slate-400">ตัวละคร:</span><span id="mintPreviewName" class="font-bold text-white">-</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">อาชีพ & เลเวล:</span><span id="mintPreviewClass" class="font-bold text-amber-400">-</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">ค่าพลังรวม (Power):</span><span id="mintPreviewPower" class="font-bold text-emerald-400">-</span></div>
+      </div>
+
+      <label class="block text-xs font-semibold text-slate-300 mb-1">ตั้งราคาขายในตลาด (tKUB):</label>
+      <input id="mintPriceInput" type="number" step="0.5" min="1" value="5.0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-mono text-white mb-4 outline-none focus:border-purple-500" />
+
+      <button onclick="nftMarket.confirmMintAndList()" class="w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs sm:text-sm">
+        🚀 ยืนยัน Mint NFT และลงขายในตลาด
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION & 3D FPS ENGINE ==================== -->
+  <script>
+    /**
+     * ============================================================================
+     * 1. GAME DATA & CONFIGURATION (CLASSES, DUNGEONS, ROOMS, INITIAL NFTs)
+     * ============================================================================
+     */
+    const CLASSES = {
+      novice: {
+        id: 'novice',
+        name: 'Novice',
+        thaiName: 'ผู้เริ่มต้น (Guest)',
+        role: 'Balanced Starter',
+        emoji: '🗡️',
+        color: '#94A3B8',
+        baseHp: 110,
+        baseMp: 50,
+        baseAtk: 20,
+        baseDef: 6,
+        crit: 0.10,
+        speed: 1.0,
+        range: 2.3,
+        skillName: 'ฟันฉับไว (Quick Slash)',
+        skillCost: 15,
+        skillDesc: 'โจมตีระยะประชิดอย่างรวดเร็ว สร้างความเสียหาย 160%',
+        desc: 'นักผจญภัยมือใหม่ที่เริ่มต้นการเดินทางในดันเจี้ยน สามารถเก็บเลเวลจนถึง Lv.5 เพื่อปลดล็อกสายอาชีพขั้นสูง'
+      },
+      vanguard: {
+        id: 'vanguard',
+        name: 'Vanguard',
+        thaiName: 'แวนการ์ด (Tank)',
+        role: 'Heavy Defender',
+        emoji: '🛡️',
+        color: '#38BDF8',
+        baseHp: 220,
+        baseMp: 70,
+        baseAtk: 28,
+        baseDef: 18,
+        crit: 0.12,
+        speed: 0.95,
+        range: 2.5,
+        skillName: 'โล่กระแทกปฐพี (Iron Bastion)',
+        skillCost: 20,
+        skillDesc: 'ฟื้นฟู HP 25% และกระแทกศัตรูรอบตัวให้กระเด็นพร้อมสร้างความเสียหายหนัก',
+        desc: 'อัศวินเกราะหนักผู้ยืนหยัดแนวหน้า พลังชีวิตและพลังป้องกันสูงมาก เหมาะสำหรับชนบอสและลากมอนสเตอร์'
+      },
+      duelist: {
+        id: 'duelist',
+        name: 'Duelist',
+        thaiName: 'ดูเอลลิสต์ (Hit / Crit)',
+        role: 'Swift Assassin',
+        emoji: '⚔️',
+        color: '#F59E0B',
+        baseHp: 155,
+        baseMp: 80,
+        baseAtk: 38,
+        baseDef: 10,
+        crit: 0.35,
+        speed: 1.35,
+        range: 2.6,
+        skillName: 'พายุใบมีดคู่ (Phantom Twin Slash)',
+        skillCost: 20,
+        skillDesc: 'พุ่งฟันต่อเนื่อง 2 ครั้งรวด โอกาสติดคริติคอลสูงมาก (250% DMG)',
+        desc: 'นักดาบความเร็วสูง โจมตีรวดเร็วและติดคริติคอลรุนแรง สังหารศัตรูได้อย่างฉับไว'
+      },
+      alchemist: {
+        id: 'alchemist',
+        name: 'Alchemist',
+        thaiName: 'อัลเคมิสต์ (Magic / AoE)',
+        role: 'Arcane Bomber',
+        emoji: '🧪',
+        color: '#C084FC',
+        baseHp: 145,
+        baseMp: 120,
+        baseAtk: 42,
+        baseDef: 9,
+        crit: 0.20,
+        speed: 1.1,
+        range: 5.5,
+        skillName: 'ระเบิดแปรธาตุ (Arcane Nova)',
+        skillCost: 25,
+        skillDesc: 'ยิงคลื่นเวทมนตร์ระเบิดเป็นวงกว้าง โจมตีศัตรูทุกตัวในระยะไกลและฟื้นฟูเล็กน้อย',
+        desc: 'นักเล่นแร่แปรธาตุผู้ใช้เวทมนตร์ระยะไกล โจมตีเป็นกลุ่ม (AoE) ได้รุนแรงและฟื้นฟูตัวเองได้'
+      }
+    };
+
+    const DUNGEONS = [
+      {
+        id: 0,
+        name: 'Sunken Forest Ruins',
+        thaiName: 'ดันเจี้ยน 1: ป่าโบราณต้องสาป',
+        minLv: 1,
+        requiresAwakening: false,
+        theme: 'forest',
+        skyTop: '#0B1D1A',
+        skyBottom: '#16382E',
+        floorColor: '#1B3626',
+        wallHue: 145,
+        desc: 'ซากปรักหักพังกลางป่าทึบ เปิดให้ผู้เล่น Guest (Novice) เข้าผจญภัยได้ทันที',
+        rooms: [
+          { title: 'ห้องที่ 1: ลานต้นไม้โบราณ', enemies: 3, boss: false, rewardGold: 30, rewardXp: 65 },
+          { title: 'ห้องที่ 2: ทางเดินรากไม้', enemies: 4, boss: false, rewardGold: 45, rewardXp: 95 },
+          { title: 'ห้องที่ 3: รังของ Moss Golem (BOSS)', enemies: 2, boss: true, bossName: 'Moss Golem ผู้พิทักษ์ป่า', rewardGold: 100, rewardXp: 180 }
+        ]
+      },
+      {
+        id: 1,
+        name: 'Obsidian Crypt',
+        thaiName: 'ดันเจี้ยน 2: สุสานศิลาทมิฬ',
+        minLv: 5,
+        requiresAwakening: true,
+        theme: 'crypt',
+        skyTop: '#120C1E',
+        skyBottom: '#26183D',
+        floorColor: '#1F1B2C',
+        wallHue: 265,
+        desc: 'สุสานใต้ดินที่เต็มไปด้วยวิญญาณต้องสาป ต้องเปลี่ยนอาชีพ Lv.5 และเชื่อม KUB Wallet',
+        rooms: [
+          { title: 'ห้องที่ 1: โถงคบเพลิงม่วง', enemies: 4, boss: false, rewardGold: 90, rewardXp: 160 },
+          { title: 'ห้องที่ 2: ระเบียงโครงกระดูก', enemies: 5, boss: false, rewardGold: 120, rewardXp: 210 },
+          { title: 'ห้องที่ 3: บัลลังก์ Crypt Warden (BOSS)', enemies: 2, boss: true, bossName: 'Crypt Warden จอมขมังเวทย์', rewardGold: 260, rewardXp: 400 }
+        ]
+      },
+      {
+        id: 2,
+        name: 'Aether KUB Sanctum',
+        thaiName: 'ดันเจี้ยน 3: วิหารพลังงานอีเธอร์',
+        minLv: 7,
+        requiresAwakening: true,
+        theme: 'sanctum',
+        skyTop: '#1C110A',
+        skyBottom: '#3A2110',
+        floorColor: '#2A1D15',
+        wallHue: 32,
+        desc: 'วิหารแห่งทองคำและเปลวเพลิง สถานที่ท้าทายของเหล่าฮีโร่ระดับสูง',
+        rooms: [
+          { title: 'ห้องที่ 1: ประตูเพลิงนิรันดร์', enemies: 5, boss: false, rewardGold: 180, rewardXp: 280 },
+          { title: 'ห้องที่ 2: วิหารผู้พิทักษ์ทองคำ', enemies: 6, boss: false, rewardGold: 240, rewardXp: 350 },
+          { title: 'ห้องที่ 3: ใจกลาง Abyssal Hydra (BOSS)', enemies: 2, boss: true, bossName: 'Abyssal Hydra มังกรโลกันตร์', rewardGold: 500, rewardXp: 750 }
+        ]
+      }
+    ];
+
+    // Room Tile Maps (12x12 grids): 1=Dungeon Wall, 2=Tree/Pillar, 3=Mossy Wall, 0=Walkable Floor
+    const ROOM_LAYOUTS = [
+      [
+        [1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,2,0,0,0,0,0,0,2,0,1],
+        [1,0,0,0,0,2,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,2,0,0,1],
+        [1,0,0,2,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,2,0,0,0,1],
+        [1,0,2,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,2,0,0,0,2,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1]
+      ],
+      [
+        [1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,3,0,0,3,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,3,0,0,2,2,0,0,3,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,2,0,0,0,0,2,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,3,0,0,2,2,0,0,3,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,3,0,0,3,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1]
+      ],
+      [
+        [1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,2,0,0,0,0,0,0,2,0,1],
+        [1,0,0,0,3,0,0,3,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,3,0,0,3,0,0,0,1],
+        [1,0,2,0,0,0,0,0,0,2,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1]
+      ]
+    ];
+
+    /**
+     * ============================================================================
+     * 2. WEB AUDIO SYNTHESIZER (NO EXTERNAL AUDIO URLS NEEDED)
+     * ============================================================================
+     */
+    const sound = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      toggleMute() {
+        this.muted = !this.muted;
+        document.getElementById('muteBtn').textContent = this.muted ? '🔇' : '🔊';
+        app.toast(this.muted ? 'ปิดเสียงเอฟเฟกต์แล้ว' : 'เปิดเสียงเอฟเฟกต์แล้ว', 'info');
+      },
+      playTone(freq, type, duration, vol = 0.15, slideTo = null) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+          }
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+      },
+      attack() { this.playTone(260, 'sawtooth', 0.14, 0.16, 90); },
+      skill() {
+        this.playTone(440, 'triangle', 0.25, 0.2, 880);
+        setTimeout(() => this.playTone(660, 'sine', 0.25, 0.15, 330), 80);
+      },
+      hitEnemy() { this.playTone(150, 'square', 0.1, 0.14, 65); },
+      hurt() { this.playTone(120, 'sawtooth', 0.22, 0.2, 55); },
+      jump() { this.playTone(220, 'sine', 0.16, 0.12, 420); },
+      levelUp() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+          setTimeout(() => this.playTone(f, 'triangle', 0.22, 0.18), idx * 95);
+        });
+      },
+      coin() { this.playTone(980, 'sine', 0.14, 0.12, 1320); }
+    };
+
+    /**
+     * ============================================================================
+     * 3. PERSISTENT STATE (LOCALSTORAGE GUEST + KUB WALLET BINDING)
+     * ============================================================================
+     */
+    const STORAGE_KEY = 'sunken_ward_kub_save_v1';
+
+    const defaultState = {
+      heroName: 'Novice Wanderer',
+      classId: 'novice',
+      level: 1,
+      xp: 0,
+      xpToNext: 100,
+      gold: 25,
+      weaponLv: 0,
+      armorLv: 0,
+      dungeonIdx: 0,
+      roomIdx: 0,
+      clearedRoomsCount: 0,
+      defeatedBosses: [],
+      wallet: {
+        connected: false,
+        address: '',
+        provider: '',
+        tkubBalance: 25.0,
+        networkName: 'Bitkub Chain Testnet (Studio RPC)',
+        boundClassesByAddress: {} // Remembers chosen class per wallet address
+      },
+      ownedNfts: [],
+      marketListings: [
+        {
+          tokenId: 'SWK-#104',
+          name: 'Aegis Ironclad',
+          classId: 'vanguard',
+          level: 8,
+          power: 540,
+          price: 8.5,
+          seller: '0x89A...3F12'
+        },
+        {
+          tokenId: 'SWK-#219',
+          name: 'Shadow Blade KUB',
+          classId: 'duelist',
+          level: 10,
+          power: 680,
+          price: 12.0,
+          seller: '0x44B...91C0'
+        },
+        {
+          tokenId: 'SWK-#307',
+          name: 'Naga Elixirmancer',
+          classId: 'alchemist',
+          level: 7,
+          power: 495,
+          price: 6.5,
+          seller: '0x12E...77D4'
+        },
+        {
+          tokenId: 'SWK-#412',
+          name: 'Siam Guardian',
+          classId: 'vanguard',
+          level: 12,
+          power: 820,
+          price: 18.0,
+          seller: '0x99F...02A8'
+        }
+      ],
+      communityPosts: [
+        {
+          id: 1,
+          author: 'KUB_Slayer99',
+          badge: 'Duelist Lv.10',
+          wallet: '0x44B...91C0',
+          tag: 'รีวิวอาชีพ',
+          text: 'สาย Duelist ตีติดคริบ่อยมากครับ แนะนำให้อัปเกรดอาวุธในหน้าโปรไฟล์ก่อนลงสุสานศิลาทมิฬ!',
+          likes: 14,
+          liked: false,
+          time: '12 นาทีที่แล้ว'
+        },
+        {
+          id: 2,
+          author: 'Tonkla_Tank',
+          badge: 'Vanguard Lv.8',
+          wallet: '0x89A...3F12',
+          tag: 'หาปาร์ตี้บอส',
+          text: 'เพิ่งผ่าน Moss Golem ด้วยอาชีพ Vanguard สกิลโล่กระแทกช่วยฮีลได้เยอะมาก ใครถึง Lv.5 แล้วอย่าลืมเชื่อม KUB Wallet นะ',
+          likes: 9,
+          liked: false,
+          time: '35 นาทีที่แล้ว'
+        },
+        {
+          id: 3,
+          author: 'MinaAlchemist',
+          badge: 'Alchemist Lv.7',
+          wallet: '0x12E...77D4',
+          tag: 'ซื้อขาย NFT',
+          text: 'ลงขายตัวละคร Alchemist Lv.7 ไว้ในตลาด NFT Market ราคา 6.5 tKUB ใครอยากข้ามช่วงเก็บเวลไปลองเล่นได้เลย!',
+          likes: 18,
+          liked: false,
+          time: '1 ชั่วโมงที่แล้ว'
+        }
+      ]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(defaultState));
+        const parsed = JSON.parse(raw);
+        return {
+          ...JSON.parse(JSON.stringify(defaultState)),
+          ...parsed,
+          wallet: {
+            ...defaultState.wallet,
+            ...(parsed.wallet || {})
+          }
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function getHeroStats() {
+      const cls = CLASSES[state.classId] || CLASSES.novice;
+      const lvBonus = state.level - 1;
+      const maxHp = Math.round(cls.baseHp + lvBonus * 22 + state.armorLv * 25);
+      const maxMp = Math.round(cls.baseMp + lvBonus * 8);
+      const atk = Math.round(cls.baseAtk + lvBonus * 5 + state.weaponLv * 5);
+      const def = Math.round(cls.baseDef + lvBonus * 2 + state.armorLv * 2);
+      const crit = Math.min(0.75, cls.crit + lvBonus * 0.01);
+      const speed = cls.speed;
+      const range = cls.range;
+      const power = Math.round(maxHp * 0.5 + atk * 4 + def * 3 + state.level * 25);
+      return { cls, maxHp, maxMp, atk, def, crit, speed, range, power };
+    }
+
+    /**
+     * ============================================================================
+     * 4. KUB WALLET & STUDIO RPC INTEGRATION
+     * ============================================================================
+     */
+    const wallet = {
+      shortAddr(addr) {
+        if (!addr) return '';
+        return addr.slice(0, 5) + '...' + addr.slice(-4);
+      },
+      async connect(providerType) {
+        sound.init();
+        let addr = '';
+        let providerLabel = 'KUB Studio Wallet';
+
+        if (providerType === 'injected' && window.ethereum) {
+          try {
+            const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+            if (accounts && accounts[0]) {
+              addr = accounts[0];
+              providerLabel = 'MetaMask / Web3';
+            }
+          } catch (err) {
+            app.toast('ผู้ใช้ยกเลิกการเชื่อมต่อ MetaMask — ใช้กระเป๋าจำลอง KUB Studio แทน', 'info');
+          }
+        }
+
+        if (!addr) {
+          // Deterministic or persistent Studio address
+          let savedStudioAddr = localStorage.getItem('kub_studio_mock_addr');
+          if (!savedStudioAddr) {
+            const hex = '0123456789ABCDEF';
+            let rand = '0x71C';
+            for (let i = 0; i < 37; i++) rand += hex[Math.floor(Math.random() * 16)];
+            savedStudioAddr = rand;
+            localStorage.setItem('kub_studio_mock_addr', savedStudioAddr);
+          }
+          addr = savedStudioAddr;
+          providerLabel = providerType === 'bitkubnext' ? 'Bitkub NEXT (Testnet)' : 'KUB Studio Wallet';
+        }
+
+        state.wallet.connected = true;
+        state.wallet.address = addr;
+        state.wallet.provider = providerLabel;
+        state.wallet.networkName = 'Bitkub Chain Testnet (Studio RPC • ID 25925)';
+        if (!state.wallet.tkubBalance || state.wallet.tkubBalance <= 0) {
+          state.wallet.tkubBalance = 25.0;
+        }
+
+        // Check if this wallet address previously chose an awakened class
+        const rememberedClass = state.wallet.boundClassesByAddress[addr.toLowerCase()];
+        if (rememberedClass && CLASSES[rememberedClass]) {
+          state.classId = rememberedClass;
+          if (state.level < 5) state.level = 5;
+          app.toast(`เชื่อมต่อสำเร็จ! กู้คืนอาชีพ ${CLASSES[rememberedClass].name} ที่ผูกกับกระเป๋านี้แล้ว`, 'success');
+        } else {
+          app.toast(`เชื่อมต่อ ${providerLabel} สำเร็จ (${this.shortAddr(addr)})`, 'success');
+        }
+
+        saveState();
+        app.refreshUI();
+        app.closeWalletModal();
+      },
+      disconnect() {
+        state.wallet.connected = false;
+        state.wallet.address = '';
+        state.wallet.provider = '';
+        saveState();
+        app.refreshUI();
+        app.closeWalletModal();
+        app.toast('ยกเลิกการเชื่อมต่อ KUB Wallet แล้ว — กลับสู่โหมด Guest (ข้อมูลยังถูกบันทึกในเครื่อง)', 'warning');
+      },
+      faucetTkub() {
+        if (!state.wallet.connected) return;
+        state.wallet.tkubBalance = Number((state.wallet.tkubBalance + 10).toFixed(2));
+        sound.coin();
+        saveState();
+        app.refreshUI();
+        app.toast('ได้รับ 10.00 tKUB จาก Bitkub Chain Testnet Faucet!', 'success');
+      }
+    };
+
+    /**
+     * ============================================================================
+     * 5. PURE JAVASCRIPT 3D FPS RAYCASTER & PERSPECTIVE ENGINE
+     * ============================================================================
+     */
+    const game = {
+      canvas: null,
+      ctx: null,
+      running: false,
+      lastTime: 0,
+      autoAttack: true,
+      autoAtkCooldown: 0,
+      skillCooldown: 0,
+      weaponSwing: 0,
+      screenFlash: 0,
+      screenFlashColor: 'rgba(255,0,0,0.25)',
+      particles: [],
+
+      // Player 3D State
+      player: {
+        x: 2.5,
+        y: 2.5,
+        dirX: 1,
+        dirY: 0,
+        planeX: 0,
+        planeY: 0.66,
+        pitch: 0,
+        z: 0,
+        vz: 0,
+        hp: 110,
+        mp: 50,
+        bobPhase: 0
+      },
+
+      // Input states
+      keys: {},
+      touchMove: { x: 0, y: 0 },
+      turnBtnState: { left: false, right: false, strafeL: false, strafeR: false },
+
+      // Current Room Entities
+      map: ROOM_LAYOUTS[0],
+      enemies: [],
+      props: [], // Trees, grass, torches, portal
+      roomCleared: false,
+      elapsedRoomTime: 0,
+
+      init() {
+        this.canvas = document.getElementById('fpsCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.bindInputs();
+        this.loadRoom(state.dungeonIdx, state.roomIdx, true);
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.running = true;
+        this.lastTime = performance.now();
+        requestAnimationFrame((t) => this.loop(t));
+      },
+
+      resize() {
+        if (!this.canvas) return;
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = Math.max(320, Math.floor(rect.width * dpr));
+        this.canvas.height = Math.max(260, Math.floor(rect.height * dpr));
+      },
+
+      loadRoom(dungeonIdx, roomIdx, resetVitals = false) {
+        state.dungeonIdx = dungeonIdx;
+        state.roomIdx = roomIdx;
+        const dungeon = DUNGEONS[dungeonIdx] || DUNGEONS[0];
+        const roomMeta = dungeon.rooms[roomIdx] || dungeon.rooms[0];
+
+        this.map = ROOM_LAYOUTS[roomIdx % ROOM_LAYOUTS.length];
+        this.roomCleared = false;
+        this.elapsedRoomTime = 0;
+        this.enemies = [];
+        this.props = [];
+        this.particles = [];
+
+        // Reset player position to safe spawn
+        this.player.x = 1.8;
+        this.player.y = 1.8;
+        this.player.dirX = 0.707;
+        this.player.dirY = 0.707;
+        this.player.planeX = -0.466;
+        this.player.planeY = 0.466;
+        this.player.pitch = 0;
+        this.player.z = 0;
+        this.player.vz = 0;
+
+        const stats = getHeroStats();
+        if (resetVitals || this.player.hp <= 0) {
+          this.player.hp = stats.maxHp;
+          this.player.mp = stats.maxMp;
+        }
+
+        // Populate decorative 3D environmental props (grass tufts, torches, trees)
+        for (let r = 1; r < 11; r++) {
+          for (let c = 1; c < 11; c++) {
+            if (this.map[r][c] === 0 && (r > 2 || c > 2)) {
+              if ((r + c) % 3 === 0) {
+                this.props.push({
+                  x: c + 0.5,
+                  y: r + 0.5,
+                  type: dungeon.theme === 'forest' ? 'grass' : 'torch',
+                  scale: 0.55
+                });
+              }
+            }
+          }
+        }
+
+        // Spawn Enemies
+        const baseScale = 1 + dungeonIdx * 0.85 + roomIdx * 0.35;
+        const spawnSpots = [
+          { x: 8.5, y: 2.5 }, { x: 9.5, y: 6.5 }, { x: 5.5, y: 9.5 },
+          { x: 9.5, y: 9.5 }, { x: 3.5, y: 8.5 }, { x: 7.5, y: 4.5 }
+        ];
+
+        for (let i = 0; i < roomMeta.enemies; i++) {
+          const spot = spawnSpots[i % spawnSpots.length];
+          const isSlime = i % 2 === 0;
+          const maxHp = Math.round((isSlime ? 48 : 65) * baseScale);
+          this.enemies.push({
+            id: 'mob_' + i,
+            name: dungeon.theme === 'forest' ? (isSlime ? 'Forest Slime' : 'Goblin Scout') : (isSlime ? 'Shadow Wraith' : 'Bone Knight'),
+            isBoss: false,
+            x: spot.x,
+            y: spot.y,
+            hp: maxHp,
+            maxHp: maxHp,
+            atk: Math.round((isSlime ? 8 : 11) * baseScale),
+            speed: isSlime ? 1.35 : 1.65,
+            xp: Math.round((isSlime ? 24 : 32) * baseScale),
+            gold: Math.round((isSlime ? 10 : 15) * baseScale),
+            atkTimer: 0,
+            hurtTimer: 0,
+            color: dungeon.theme === 'forest' ? (isSlime ? '#22C55E' : '#F97316') : '#A855F7'
+          });
+        }
+
+        // Spawn Boss in Room 3
+        if (roomMeta.boss) {
+          const bossHp = Math.round(240 * baseScale);
+          this.enemies.push({
+            id: 'boss_' + dungeonIdx,
+            name: roomMeta.bossName,
+            isBoss: true,
+            x: 9.2,
+            y: 9.2,
+            hp: bossHp,
+            maxHp: bossHp,
+            atk: Math.round(20 * baseScale),
+            speed: 1.45,
+            xp: roomMeta.rewardXp,
+            gold: roomMeta.rewardGold,
+            atkTimer: 0,
+            hurtTimer: 0,
+            color: '#EF4444'
+          });
+        }
+
+        document.getElementById('defeatOverlay').classList.add('hidden');
+        document.getElementById('roomClearBanner').classList.add('hidden');
+        saveState();
+        this.updateHud();
+      },
+
+      respawnCurrentRoom() {
+        this.loadRoom(state.dungeonIdx, state.roomIdx, true);
+        app.toast('ฟื้นคืนชีพเรียบร้อย! ลุยกันใหม่อีกครั้ง', 'info');
+      },
+
+      advanceRoom() {
+        const dungeon = DUNGEONS[state.dungeonIdx];
+        if (state.roomIdx + 1 < dungeon.rooms.length) {
+          this.loadRoom(state.dungeonIdx, state.roomIdx + 1, false);
+          app.toast(`เข้าสู่ ${dungeon.rooms[state.roomIdx].title}`, 'success');
+        } else {
+          // Completed entire dungeon!
+          if (!state.defeatedBosses.includes(dungeon.id)) {
+            state.defeatedBosses.push(dungeon.id);
+          }
+          saveState();
+          app.toast(`🏆 พิชิต ${dungeon.thaiName} สำเร็จครบทุกห้อง!`, 'success');
+          this.loadRoom(state.dungeonIdx, 0, true);
+          app.navigate('dungeons');
+        }
+      },
+
+      toggleAutoAttack() {
+        this.autoAttack = !this.autoAttack;
+        const btn = document.getElementById('autoAtkBtn');
+        btn.textContent = this.autoAttack ? 'Auto: ON' : 'Auto: OFF';
+        btn.className = this.autoAttack
+          ? 'px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold'
+          : 'px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 text-[11px] font-semibold';
+        app.toast(this.autoAttack ? '⚔️ เปิดโหมด Auto Attack (ล็อกเป้าและโจมตีอัตโนมัติ)' : '🛑 ปิดโหมด Auto Attack แล้ว', 'info');
+      },
+
+      jump() {
+        if (this.player.z === 0) {
+          this.player.vz = 5.2;
+          sound.jump();
+        }
+      },
+
+      rotatePlayer(angle) {
+        const oldDirX = this.player.dirX;
+        this.player.dirX = this.player.dirX * Math.cos(angle) - this.player.dirY * Math.sin(angle);
+        this.player.dirY = oldDirX * Math.sin(angle) + this.player.dirY * Math.cos(angle);
+        const oldPlaneX = this.player.planeX;
+        this.player.planeX = this.player.planeX * Math.cos(angle) - this.player.planeY * Math.sin(angle);
+        this.player.planeY = oldPlaneX * Math.sin(angle) + this.player.planeY * Math.cos(angle);
+      },
+
+      movePlayer(dx, dy) {
+        const margin = 0.25;
+        const nx = this.player.x + dx;
+        const ny = this.player.y + dy;
+        if (this.map[Math.floor(this.player.y)][Math.floor(nx + (dx > 0 ? margin : -margin))] === 0) {
+          this.player.x = nx;
+        }
+        if (this.map[Math.floor(ny + (dy > 0 ? margin : -margin))][Math.floor(this.player.x)] === 0) {
+          this.player.y = ny;
+        }
+      },
+
+      manualAttack() {
+        sound.init();
+        if (this.weaponSwing > 0.2) return;
+        this.performAttack(false);
+      },
+
+      useSkill() {
+        sound.init();
+        const stats = getHeroStats();
+        if (this.skillCooldown > 0) {
+          app.toast(`สกิลกำลังคูลดาวน์ (${this.skillCooldown.toFixed(1)}s)`, 'info');
+          return;
+        }
+        if (this.player.mp < stats.cls.skillCost) {
+          app.toast('มานา (MP) ไม่เพียงพอ!', 'warning');
+          return;
+        }
+        this.player.mp -= stats.cls.skillCost;
+        this.skillCooldown = 3.0;
+        sound.skill();
+        this.performAttack(true);
+      },
+
+      performAttack(isSkill) {
+        const stats = getHeroStats();
+        this.weaponSwing = 1.0;
+
+        if (!isSkill) sound.attack();
+
+        // Class-specific skill bonus effects
+        if (isSkill) {
+          if (stats.cls.id === 'vanguard') {
+            this.player.hp = Math.min(stats.maxHp, this.player.hp + Math.round(stats.maxHp * 0.25));
+            this.screenFlash = 0.35;
+            this.screenFlashColor = 'rgba(56, 189, 248, 0.28)';
+            app.toast('🛡️ Iron Bastion! ฟื้นฟูพลังชีวิตและกระแทกศัตรู', 'info');
+          } else if (stats.cls.id === 'alchemist') {
+            this.player.hp = Math.min(stats.maxHp, this.player.hp + Math.round(stats.maxHp * 0.15));
+            this.screenFlash = 0.35;
+            this.screenFlashColor = 'rgba(192, 132, 252, 0.3)';
+          } else if (stats.cls.id === 'duelist') {
+            this.screenFlash = 0.3;
+            this.screenFlashColor = 'rgba(245, 158, 11, 0.28)';
+          }
+        }
+
+        const reach = isSkill ? stats.range + 1.8 : stats.range;
+        let hitCount = 0;
+
+        for (let i = this.enemies.length - 1; i >= 0; i--) {
+          const e = this.enemies[i];
+          const dx = e.x - this.player.x;
+          const dy = e.y - this.player.y;
+          const dist = Math.hypot(dx, dy);
+
+          // Check angle in front of player (wider arc for skills / Alchemist AoE)
+          const dot = (dx * this.player.dirX + dy * this.player.dirY) / (dist || 1);
+          const minDot = (isSkill && (stats.cls.id === 'alchemist' || stats.cls.id === 'vanguard')) ? -0.2 : 0.45;
+
+          if (dist <= reach && dot >= minDot) {
+            const isCrit = Math.random() < (isSkill && stats.cls.id === 'duelist' ? stats.crit + 0.35 : stats.crit);
+            let dmgMult = isSkill ? (stats.cls.id === 'duelist' ? 2.5 : 1.9) : 1.0;
+            if (isCrit) dmgMult *= 1.65;
+            const dmg = Math.max(5, Math.round(stats.atk * dmgMult));
+
+            e.hp -= dmg;
+            e.hurtTimer = 0.2;
+            hitCount++;
+
+            // Knockback
+            e.x += (dx / (dist || 1)) * (isSkill ? 0.55 : 0.22);
+            e.y += (dy / (dist || 1)) * (isSkill ? 0.55 : 0.22);
+
+            // Spawn hit particles
+            for (let p = 0; p < 6; p++) {
+              this.particles.push({
+                x: e.x,
+                y: e.y,
+                vx: (Math.random() - 0.5) * 3,
+                vy: (Math.random() - 0.5) * 3,
+                life: 0.4,
+                color: isCrit ? '#FACC15' : '#FB7185'
+              });
+            }
+
+            if (e.hp <= 0) {
+              this.onEnemyDefeated(e);
+              this.enemies.splice(i, 1);
+            }
+          }
+        }
+
+        if (hitCount > 0) {
+          sound.hitEnemy();
+        }
+        this.updateHud();
+      },
+
+      onEnemyDefeated(enemy) {
+        state.gold += enemy.gold;
+        state.xp += enemy.xp;
+        sound.coin();
+
+        // Check Level Up
+        while (state.xp >= state.xpToNext) {
+          state.xp -= state.xpToNext;
+          state.level += 1;
+          state.xpToNext = Math.round(state.xpToNext * 1.35);
+          const stats = getHeroStats();
+          this.player.hp = stats.maxHp;
+          this.player.mp = stats.maxMp;
+          sound.levelUp();
+          app.toast(`🎉 LEVEL UP! ตัวละครของคุณขึ้นสู่ Level ${state.level} แล้ว!`, 'success');
+
+          if (state.level === 5 && state.classId === 'novice') {
+            app.toast('🌟 ปลดล็อกหอคอยเปลี่ยนอาชีพ Lv.5! เชื่อม KUB Wallet เพื่อเลือกสายอาชีพ', 'warning');
+          }
+        }
+
+        // Check if room cleared
+        if (this.enemies.length <= 1 && !this.roomCleared) {
+          // (Since splice happens right after, length === 1 means this was the last enemy)
+          this.roomCleared = true;
+          state.clearedRoomsCount += 1;
+          const dungeon = DUNGEONS[state.dungeonIdx];
+          const roomMeta = dungeon.rooms[state.roomIdx];
+
+          // Spawn green exit portal at center-far end
+          this.props.push({
+            x: 9.5,
+            y: 9.5,
+            type: 'portal',
+            scale: 1.0
+          });
+
+          document.getElementById('roomClearTitle').textContent = `🎉 เคลียร์ ${roomMeta.title} สำเร็จ!`;
+          document.getElementById('roomClearDesc').textContent =
+            state.roomIdx + 1 < dungeon.rooms.length
+              ? 'ประตูมิติเปิดออกแล้ว! กดปุ่มด้านล่างหรือเดินเข้าประตูสีเขียวเพื่อไปห้องถัดไป'
+              : 'คุณปราบบอสประจำดันเจี้ยนสำเร็จแล้ว! กดปุ่มเพื่อรับชัยชนะ';
+          document.getElementById('roomClearBanner').classList.remove('hidden');
+        }
+
+        saveState();
+        app.refreshUI();
+      },
+
+      bindInputs() {
+        window.addEventListener('keydown', (e) => {
+          this.keys[e.code] = true;
+          if (app.currentView !== 'game') return;
+          if (e.code === 'Space') { e.preventDefault(); this.jump(); }
+          if (e.code === 'KeyF') { this.manualAttack(); }
+          if (e.code === 'KeyE') { this.useSkill(); }
+        });
+        window.addEventListener('keyup', (e) => {
+          this.keys[e.code] = false;
+        });
+
+        // Desktop Pointer Lock + Mouse Drag Look Fallback
+        let isDraggingLook = false;
+        let lastDragX = 0;
+        let lastDragY = 0;
+
+        this.canvas.addEventListener('mousedown', (e) => {
+          sound.init();
+          if (e.button === 0) {
+            this.manualAttack();
+          }
+          isDraggingLook = true;
+          lastDragX = e.clientX;
+          lastDragY = e.clientY;
+          if (document.pointerLockElement !== this.canvas && this.canvas.requestPointerLock) {
+            try {
+              const lockPromise = this.canvas.requestPointerLock();
+              if (lockPromise && typeof lockPromise.catch === 'function') {
+                lockPromise.catch(() => {
+                  // Pointer lock may be blocked in sandboxed iframes; mouse-drag fallback remains active
+                });
+              }
+            } catch (err) {}
+          }
+        });
+
+        window.addEventListener('mouseup', () => { isDraggingLook = false; });
+
+        window.addEventListener('mousemove', (e) => {
+          if (app.currentView !== 'game') return;
+          if (document.pointerLockElement === this.canvas) {
+            this.rotatePlayer(e.movementX * 0.0026);
+            this.player.pitch = Math.max(-140, Math.min(140, this.player.pitch - e.movementY * 0.45));
+          } else if (isDraggingLook) {
+            const dx = e.clientX - lastDragX;
+            const dy = e.clientY - lastDragY;
+            lastDragX = e.clientX;
+            lastDragY = e.clientY;
+            this.rotatePlayer(dx * 0.0045);
+            this.player.pitch = Math.max(-140, Math.min(140, this.player.pitch - dy * 0.55));
+          }
+        });
+
+        // Touch Look (Swipe anywhere on canvas to look up/down/left/right)
+        let lookTouchId = null;
+        let touchLastX = 0;
+        let touchLastY = 0;
+
+        this.canvas.addEventListener('touchstart', (e) => {
+          sound.init();
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (lookTouchId === null) {
+              lookTouchId = t.identifier;
+              touchLastX = t.clientX;
+              touchLastY = t.clientY;
+            }
+          }
+        }, { passive: true });
+
+        this.canvas.addEventListener('touchmove', (e) => {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === lookTouchId) {
+              const dx = t.clientX - touchLastX;
+              const dy = t.clientY - touchLastY;
+              touchLastX = t.clientX;
+              touchLastY = t.clientY;
+              this.rotatePlayer(dx * 0.006);
+              this.player.pitch = Math.max(-140, Math.min(140, this.player.pitch - dy * 0.75));
+            }
+          }
+        }, { passive: true });
+
+        this.canvas.addEventListener('touchend', (e) => {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === lookTouchId) {
+              lookTouchId = null;
+            }
+          }
+        });
+
+        // Left Virtual Joystick
+        const joyZone = document.getElementById('joystickZone');
+        const joyKnob = document.getElementById('joystickKnob');
+        let joyTouchId = null;
+
+        const updateJoy = (clientX, clientY) => {
+          const rect = joyZone.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const maxR = rect.width * 0.36;
+          let dx = clientX - cx;
+          let dy = clientY - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) {
+            dx = (dx / dist) * maxR;
+            dy = (dy / dist) * maxR;
+          }
+          joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+          this.touchMove.x = dx / maxR;
+          this.touchMove.y = -dy / maxR; // Up is forward (+1)
+        };
+
+        const resetJoy = () => {
+          joyTouchId = null;
+          joyKnob.style.transform = 'translate(0px, 0px)';
+          this.touchMove.x = 0;
+          this.touchMove.y = 0;
+        };
+
+        joyZone.addEventListener('touchstart', (e) => {
+          e.stopPropagation();
+          const t = e.changedTouches[0];
+          joyTouchId = t.identifier;
+          updateJoy(t.clientX, t.clientY);
+        }, { passive: true });
+
+        joyZone.addEventListener('touchmove', (e) => {
+          e.stopPropagation();
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === joyTouchId) {
+              updateJoy(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+            }
+          }
+        }, { passive: true });
+
+        joyZone.addEventListener('touchend', resetJoy);
+        joyZone.addEventListener('touchcancel', resetJoy);
+
+        // Holdable Turn & Strafe Buttons
+        const bindHoldBtn = (id, key) => {
+          const el = document.getElementById(id);
+          const start = (e) => { e.preventDefault(); this.turnBtnState[key] = true; };
+          const end = (e) => { e.preventDefault(); this.turnBtnState[key] = false; };
+          el.addEventListener('mousedown', start);
+          el.addEventListener('mouseup', end);
+          el.addEventListener('mouseleave', end);
+          el.addEventListener('touchstart', start);
+          el.addEventListener('touchend', end);
+        };
+        bindHoldBtn('btnTurnLeft', 'left');
+        bindHoldBtn('btnTurnRight', 'right');
+        bindHoldBtn('btnStrafeLeft', 'strafeL');
+        bindHoldBtn('btnStrafeRight', 'strafeR');
+      },
+
+      loop(now) {
+        const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+
+        if (app.currentView === 'game' && this.player.hp > 0) {
+          this.update(dt);
+          this.render();
+        }
+        requestAnimationFrame((t) => this.loop(t));
+      },
+
+      update(dt) {
+        const stats = getHeroStats();
+        this.elapsedRoomTime += dt;
+
+        // Regen MP slowly
+        this.player.mp = Math.min(stats.maxMp, this.player.mp + 4.5 * dt);
+        if (this.skillCooldown > 0) this.skillCooldown = Math.max(0, this.skillCooldown - dt);
+        if (this.weaponSwing > 0) this.weaponSwing = Math.max(0, this.weaponSwing - dt * 3.5);
+        if (this.screenFlash > 0) this.screenFlash = Math.max(0, this.screenFlash - dt);
+
+        // Jump physics
+        if (this.player.z > 0 || this.player.vz !== 0) {
+          this.player.z += this.player.vz * dt * 35;
+          this.player.vz -= 16 * dt;
+          if (this.player.z <= 0) {
+            this.player.z = 0;
+            this.player.vz = 0;
+          }
+        }
+
+        // Movement input (WASD + Touch Joystick + Strafe buttons)
+        const moveSpd = 3.2 * stats.speed * dt;
+        const rotSpd = 2.2 * dt;
+        let forward = 0;
+        let strafe = 0;
+
+        if (this.keys['KeyW'] || this.keys['ArrowUp']) forward += 1;
+        if (this.keys['KeyS'] || this.keys['ArrowDown']) forward -= 1;
+        if (this.keys['KeyD']) strafe += 1;
+        if (this.keys['KeyA']) strafe -= 1;
+        if (this.keys['ArrowLeft'] || this.turnBtnState.left) this.rotatePlayer(-rotSpd);
+        if (this.keys['ArrowRight'] || this.turnBtnState.right) this.rotatePlayer(rotSpd);
+        if (this.turnBtnState.strafeL) strafe -= 1;
+        if (this.turnBtnState.strafeR) strafe += 1;
+
+        forward += this.touchMove.y;
+        strafe += this.touchMove.x;
+
+        if (Math.abs(forward) > 0.05 || Math.abs(strafe) > 0.05) {
+          const dx = (this.player.dirX * forward - this.player.dirY * strafe) * moveSpd;
+          const dy = (this.player.dirY * forward + this.player.dirX * strafe) * moveSpd;
+          this.movePlayer(dx, dy);
+          this.player.bobPhase += dt * 11;
+        }
+
+        // Check portal collision when room is cleared
+        if (this.roomCleared) {
+          const distPortal = Math.hypot(9.5 - this.player.x, 9.5 - this.player.y);
+          if (distPortal < 0.85) {
+            this.advanceRoom();
+            return;
+          }
+        }
+
+        // Enemies AI: Chase player, scale slightly over time, attack in melee range
+        const timeScaleFactor = 1 + Math.min(0.6, this.elapsedRoomTime * 0.005);
+        let nearestDist = 999;
+        let nearestEnemy = null;
+
+        for (const e of this.enemies) {
+          if (e.hurtTimer > 0) e.hurtTimer = Math.max(0, e.hurtTimer - dt);
+          const dx = this.player.x - e.x;
+          const dy = this.player.y - e.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < nearestDist) {
+            nearestDist = dist;
+            nearestEnemy = e;
+          }
+
+          if (dist > 0.95) {
+            const step = e.speed * dt;
+            const nx = e.x + (dx / dist) * step;
+            const ny = e.y + (dy / dist) * step;
+            if (this.map[Math.floor(e.y)][Math.floor(nx)] === 0) e.x = nx;
+            if (this.map[Math.floor(ny)][Math.floor(e.x)] === 0) e.y = ny;
+          } else {
+            // Enemy attacks player
+            e.atkTimer -= dt;
+            if (e.atkTimer <= 0) {
+              e.atkTimer = e.isBoss ? 1.35 : 1.15;
+              const rawDmg = e.atk * timeScaleFactor;
+              const mitigated = Math.max(2, Math.round(rawDmg - stats.def * 0.45));
+              this.player.hp = Math.max(0, this.player.hp - mitigated);
+              this.screenFlash = 0.25;
+              this.screenFlashColor = 'rgba(239, 68, 68, 0.28)';
+              sound.hurt();
+
+              if (this.player.hp <= 0) {
+                document.getElementById('defeatOverlay').classList.remove('hidden');
+                this.updateHud();
+                return;
+              }
+            }
+          }
+        }
+
+        // Auto-attack when enemy is within weapon range (with smooth auto-aim assist)
+        if (this.autoAttack && nearestEnemy && nearestDist <= stats.range) {
+          const toEnemyX = (nearestEnemy.x - this.player.x) / (nearestDist || 1);
+          const toEnemyY = (nearestEnemy.y - this.player.y) / (nearestDist || 1);
+          const cross = this.player.dirX * toEnemyY - this.player.dirY * toEnemyX;
+          const dot = this.player.dirX * toEnemyX + this.player.dirY * toEnemyY;
+
+          // Smoothly rotate toward the nearest enemy in range so auto-attacks always connect
+          if (dot < 0.85) {
+            const turnDir = cross > 0 ? 1 : -1;
+            this.rotatePlayer(turnDir * Math.min(Math.abs(cross), 4.5 * dt));
+          }
+
+          this.autoAtkCooldown -= dt;
+          if (this.autoAtkCooldown <= 0 && dot >= 0.55) {
+            this.autoAtkCooldown = Math.max(0.42, 0.95 / stats.speed);
+            this.performAttack(false);
+          }
+        }
+
+        // Update particles
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) this.particles.splice(i, 1);
+        }
+
+        this.updateHud();
+      },
+
+      updateHud() {
+        const stats = getHeroStats();
+        const dungeon = DUNGEONS[state.dungeonIdx] || DUNGEONS[0];
+        const roomMeta = dungeon.rooms[state.roomIdx] || dungeon.rooms[0];
+
+        document.getElementById('hudClassBadge').textContent = `${stats.cls.name} Lv.${state.level}`;
+        document.getElementById('hudDungeonRoomTitle').textContent = `${dungeon.thaiName} • ${roomMeta.title}`;
+        document.getElementById('hudObjectiveText').textContent = this.roomCleared
+          ? 'ประตูวาร์ปเปิดแล้ว! เดินเข้าประตูสีเขียวด้านในสุด'
+          : `ศัตรูที่เหลือในห้อง: ${this.enemies.length} ตัว (ศัตรูแกร่งขึ้นตามเวลา)`;
+
+        const hpPct = Math.max(0, Math.min(100, (this.player.hp / stats.maxHp) * 100));
+        const mpPct = Math.max(0, Math.min(100, (this.player.mp / stats.maxMp) * 100));
+        const xpPct = Math.max(0, Math.min(100, (state.xp / state.xpToNext) * 100));
+
+        document.getElementById('hudHpText').textContent = `${Math.ceil(this.player.hp)}/${stats.maxHp}`;
+        document.getElementById('hudHpBar').style.width = hpPct + '%';
+        document.getElementById('hudMpText').textContent = `${Math.floor(this.player.mp)}/${stats.maxMp}`;
+        document.getElementById('hudMpBar').style.width = mpPct + '%';
+        document.getElementById('hudXpText').textContent = `${state.xp}/${state.xpToNext}`;
+        document.getElementById('hudXpBar').style.width = xpPct + '%';
+        document.getElementById('hudGoldText').textContent = `${state.gold} G`;
+        document.getElementById('hudSkillBtnName').textContent = this.skillCooldown > 0
+          ? `${this.skillCooldown.toFixed(1)}s`
+          : `สกิล (${stats.cls.skillCost}MP)`;
+
+        // Boss HP Banner
+        const boss = this.enemies.find(e => e.isBoss);
+        const bossBanner = document.getElementById('bossHudBanner');
+        if (boss) {
+          bossBanner.classList.remove('hidden');
+          document.getElementById('bossNameLabel').textContent = boss.name;
+          document.getElementById('bossHpLabel').textContent = `${Math.max(0, boss.hp)}/${boss.maxHp}`;
+          document.getElementById('bossHpBar').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+        } else {
+          bossBanner.classList.add('hidden');
+        }
+
+        // Lv 5 Banner
+        const lv5Banner = document.getElementById('lv5AlertBanner');
+        if (state.level >= 5 && state.classId === 'novice') {
+          lv5Banner.classList.remove('hidden');
+        } else {
+          lv5Banner.classList.add('hidden');
+        }
+      },
+
+      /**
+       * ========================================================================
+       * 3D PERSPECTIVE RAYCASTER RENDERER (PURE HTML5 CANVAS 2D)
+       * ========================================================================
+       */
+      render() {
+        const ctx = this.ctx;
+        const w = this.canvas.width;
+        const h = this.canvas.height;
+        const dungeon = DUNGEONS[state.dungeonIdx] || DUNGEONS[0];
+        const horizon = h / 2 + this.player.pitch + this.player.z;
+
+        // 1. Sky / Ceiling Gradient with Torch Ambience
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, Math.max(10, horizon));
+        skyGrad.addColorStop(0, dungeon.skyTop);
+        skyGrad.addColorStop(1, dungeon.skyBottom);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, Math.max(0, horizon));
+
+        // 2. Perspective Ground Floor with Distance Fog/Shadow Gradient
+        const floorGrad = ctx.createLinearGradient(0, Math.max(0, horizon), 0, h);
+        floorGrad.addColorStop(0, '#06090C'); // Deep shadow near horizon
+        floorGrad.addColorStop(0.35, dungeon.floorColor);
+        floorGrad.addColorStop(1, '#0C1410');
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, Math.max(0, horizon), w, h - Math.max(0, horizon));
+
+        // Perspective Grid Lines on Ground for Depth Perception
+        ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i <= 6; i++) {
+          const rowY = horizon + Math.pow(i / 6, 1.8) * (h - horizon);
+          if (rowY > horizon && rowY < h) {
+            ctx.beginPath();
+            ctx.moveTo(0, rowY);
+            ctx.lineTo(w, rowY);
+            ctx.stroke();
+          }
+        }
+
+        // 3. Raycast Dungeon Walls & Forest Trees (DDA Algorithm)
+        const numRays = Math.min(240, Math.floor(w / 3));
+        const stripW = w / numRays;
+        const zBuffer = new Array(numRays);
+
+        for (let i = 0; i < numRays; i++) {
+          const cameraX = (2 * i) / numRays - 1;
+          const rayDirX = this.player.dirX + this.player.planeX * cameraX;
+          const rayDirY = this.player.dirY + this.player.planeY * cameraX;
+
+          let mapX = Math.floor(this.player.x);
+          let mapY = Math.floor(this.player.y);
+
+          const deltaDistX = Math.abs(1 / (rayDirX || 0.00001));
+          const deltaDistY = Math.abs(1 / (rayDirY || 0.00001));
+
+          let stepX, stepY, sideDistX, sideDistY;
+          if (rayDirX < 0) {
+            stepX = -1;
+            sideDistX = (this.player.x - mapX) * deltaDistX;
+          } else {
+            stepX = 1;
+            sideDistX = (mapX + 1.0 - this.player.x) * deltaDistX;
+          }
+          if (rayDirY < 0) {
+            stepY = -1;
+            sideDistY = (this.player.y - mapY) * deltaDistY;
+          } else {
+            stepY = 1;
+            sideDistY = (mapY + 1.0 - this.player.y) * deltaDistY;
+          }
+
+          let hit = 0;
+          let side = 0;
+          let guard = 0;
+          while (hit === 0 && guard < 32) {
+            guard++;
+            if (sideDistX < sideDistY) {
+              sideDistX += deltaDistX;
+              mapX += stepX;
+              side = 0;
+            } else {
+              sideDistY += deltaDistY;
+              mapY += stepY;
+              side = 1;
+            }
+            if (mapY >= 0 && mapY < 12 && mapX >= 0 && mapX < 12) {
+              if (this.map[mapY][mapX] > 0) hit = this.map[mapY][mapX];
+            } else {
+              hit = 1;
+            }
+          }
+
+          const perpWallDist = Math.max(0.15, side === 0 ? sideDistX - deltaDistX : sideDistY - deltaDistY);
+          zBuffer[i] = perpWallDist;
+
+          const lineHeight = Math.floor(h / perpWallDist);
+          const drawStart = Math.floor(-lineHeight / 2 + horizon);
+
+          // Torchlight flicker + distance shadow falloff
+          const torchFlicker = 0.94 + Math.sin(this.elapsedRoomTime * 9 + i * 0.1) * 0.06;
+          const shade = Math.max(0.14, Math.min(1, (1 / (1 + perpWallDist * 0.22)) * torchFlicker));
+          const sideMult = side === 1 ? 0.78 : 1.0;
+
+          if (hit === 2) {
+            // Tree Trunk / Ancient Pillar
+            const light = Math.round(52 * shade * sideMult);
+            ctx.fillStyle = `rgb(${light + 16}, ${light + 6}, ${Math.max(12, light - 8)})`;
+            ctx.fillRect(i * stripW, drawStart, stripW + 1, lineHeight);
+            // Tree Foliage Canopy at top
+            if (dungeon.theme === 'forest') {
+              ctx.fillStyle = `rgba(16, ${Math.round(115 * shade)}, 58, 0.95)`;
+              ctx.fillRect(i * stripW, drawStart - lineHeight * 0.22, stripW + 1, lineHeight * 0.45);
+            }
+          } else {
+            // Dungeon Stone Wall with Hue & Brick Texture Stripes
+            const lum = Math.round(36 * shade * sideMult);
+            const sat = hit === 3 ? 42 : 26;
+            ctx.fillStyle = `hsl(${dungeon.wallHue}, ${sat}%, ${lum}%)`;
+            ctx.fillRect(i * stripW, drawStart, stripW + 1, lineHeight);
+
+            // Subtle stone mortar horizontal lines
+            ctx.fillStyle = `rgba(0,0,0,${0.25 * shade})`;
+            ctx.fillRect(i * stripW, drawStart + lineHeight * 0.33, stripW + 1, 2);
+            ctx.fillRect(i * stripW, drawStart + lineHeight * 0.66, stripW + 1, 2);
+          }
+        }
+
+        // 4. Billboarded 3D Sprites (Grass, Torches, Portal, Enemies, Bosses, Particles)
+        const sprites = [];
+        for (const pr of this.props) {
+          sprites.push({ ...pr, kind: 'prop' });
+        }
+        for (const en of this.enemies) {
+          sprites.push({ ...en, kind: 'enemy' });
+        }
+        for (const pt of this.particles) {
+          sprites.push({ ...pt, kind: 'particle' });
+        }
+
+        // Sort far-to-near
+        sprites.sort((a, b) => {
+          const da = (this.player.x - a.x) ** 2 + (this.player.y - a.y) ** 2;
+          const db = (this.player.x - b.x) ** 2 + (this.player.y - b.y) ** 2;
+          return db - da;
+        });
+
+        const invDet = 1.0 / (this.player.planeX * this.player.dirY - this.player.dirX * this.player.planeY);
+
+        for (const sp of sprites) {
+          const spriteX = sp.x - this.player.x;
+          const spriteY = sp.y - this.player.y;
+          const transformX = invDet * (this.player.dirY * spriteX - this.player.dirX * spriteY);
+          const transformY = invDet * (-this.player.planeY * spriteX + this.player.planeX * spriteY);
+
+          if (transformY <= 0.2) continue;
+
+          const spriteScreenX = Math.floor((w / 2) * (1 + transformX / transformY));
+          const spriteHeight = Math.abs(Math.floor(h / transformY));
+          const spriteWidth = spriteHeight;
+
+          const rayIdx = Math.floor(spriteScreenX / stripW);
+          if (rayIdx >= 0 && rayIdx < numRays && transformY > zBuffer[rayIdx] + 0.35) {
+            continue; // Occluded behind a wall
+          }
+
+          if (sp.kind === 'prop') {
+            if (sp.type === 'grass') {
+              const gh = spriteHeight * 0.24;
+              const gw = spriteWidth * 0.35;
+              const gy = horizon + spriteHeight * 0.5 - gh;
+              ctx.fillStyle = '#15803D';
+              ctx.beginPath();
+              ctx.moveTo(spriteScreenX - gw / 2, gy + gh);
+              ctx.lineTo(spriteScreenX - gw / 4, gy);
+              ctx.lineTo(spriteScreenX, gy + gh);
+              ctx.lineTo(spriteScreenX + gw / 4, gy + gh * 0.15);
+              ctx.lineTo(spriteScreenX + gw / 2, gy + gh);
+              ctx.fill();
+            } else if (sp.type === 'torch') {
+              const th = spriteHeight * 0.42;
+              const ty = horizon + spriteHeight * 0.5 - th;
+              ctx.fillStyle = '#78350F';
+              ctx.fillRect(spriteScreenX - 3, ty + th * 0.3, 6, th * 0.7);
+              const flicker = Math.sin(this.elapsedRoomTime * 15 + sp.x) * 3;
+              ctx.fillStyle = '#F59E0B';
+              ctx.beginPath();
+              ctx.arc(spriteScreenX, ty + th * 0.25, Math.max(4, spriteWidth * 0.08 + flicker * 0.3), 0, Math.PI * 2);
+              ctx.fill();
+            } else if (sp.type === 'portal') {
+              const ph = spriteHeight * 0.85;
+              const pw = spriteWidth * 0.55;
+              const py = horizon + spriteHeight * 0.5 - ph;
+              const grad = ctx.createRadialGradient(spriteScreenX, py + ph / 2, 4, spriteScreenX, py + ph / 2, pw * 0.6);
+              grad.addColorStop(0, '#A7F3D0');
+              grad.addColorStop(0.6, '#10B981');
+              grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.ellipse(spriteScreenX, py + ph / 2, pw * 0.5, ph * 0.48, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (sp.kind === 'enemy') {
+            const scale = sp.isBoss ? 1.15 : 0.72;
+            const eh = spriteHeight * scale;
+            const ew = spriteWidth * scale * 0.75;
+            const ey = horizon + spriteHeight * 0.5 - eh;
+
+            // Ground shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.beginPath();
+            ctx.ellipse(spriteScreenX, horizon + spriteHeight * 0.5, ew * 0.48, eh * 0.09, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Enemy Body Silhouette
+            ctx.fillStyle = sp.hurtTimer > 0 ? '#FFFFFF' : sp.color;
+            ctx.beginPath();
+            ctx.roundRect(spriteScreenX - ew / 2, ey + eh * 0.15, ew, eh * 0.82, 12);
+            ctx.fill();
+
+            // Glowing Eyes
+            ctx.fillStyle = sp.isBoss ? '#FEF08A' : '#FFFFFF';
+            const eyeY = ey + eh * 0.36;
+            const eyeOff = ew * 0.18;
+            const eyeR = Math.max(2, ew * 0.07);
+            ctx.beginPath();
+            ctx.arc(spriteScreenX - eyeOff, eyeY, eyeR, 0, Math.PI * 2);
+            ctx.arc(spriteScreenX + eyeOff, eyeY, eyeR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Floating Mini HP Bar above enemy
+            if (transformY < 9) {
+              const barW = Math.max(36, ew * 0.9);
+              const barH = 5;
+              const bx = spriteScreenX - barW / 2;
+              const by = ey - 10;
+              ctx.fillStyle = 'rgba(15,23,42,0.85)';
+              ctx.fillRect(bx, by, barW, barH);
+              ctx.fillStyle = sp.isBoss ? '#F43F5E' : '#22C55E';
+              ctx.fillRect(bx, by, barW * Math.max(0, sp.hp / sp.maxHp), barH);
+            }
+          } else if (sp.kind === 'particle') {
+            ctx.fillStyle = sp.color;
+            ctx.beginPath();
+            ctx.arc(spriteScreenX, horizon, Math.max(2, (spriteWidth * 0.05)), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 5. First-Person Weapon / Magic Hand Viewmodel
+        this.renderFirstPersonWeapon(ctx, w, h);
+
+        // 6. Crosshair & Screen Flash
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 2;
+        const cx = w / 2;
+        const cy = h / 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 8, cy); ctx.lineTo(cx + 8, cy);
+        ctx.moveTo(cx, cy - 8); ctx.lineTo(cx, cy + 8);
+        ctx.stroke();
+
+        if (this.screenFlash > 0) {
+          ctx.fillStyle = this.screenFlashColor;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // 7. Top-Left Minimap Radar
+        this.renderMinimap(ctx);
+      },
+
+      renderFirstPersonWeapon(ctx, w, h) {
+        const cls = CLASSES[state.classId] || CLASSES.novice;
+        const bobX = Math.cos(this.player.bobPhase) * 10;
+        const bobY = Math.abs(Math.sin(this.player.bobPhase)) * 10;
+        const swingAngle = this.weaponSwing * -0.85;
+        const swingOffsetX = this.weaponSwing * -65;
+        const swingOffsetY = this.weaponSwing * -35;
+
+        ctx.save();
+        ctx.translate(w * 0.74 + bobX + swingOffsetX, h * 0.88 + bobY + swingOffsetY);
+        ctx.rotate(swingAngle);
+
+        if (cls.id === 'alchemist') {
+          // Arcane Staff & Glowing Flask
+          ctx.fillStyle = '#78350F';
+          ctx.fillRect(-6, -120, 12, 150);
+          const orbGrad = ctx.createRadialGradient(0, -130, 3, 0, -130, 26);
+          orbGrad.addColorStop(0, '#F3E8FF');
+          orbGrad.addColorStop(0.5, '#A855F7');
+          orbGrad.addColorStop(1, 'rgba(168,85,247,0)');
+          ctx.fillStyle = orbGrad;
+          ctx.beginPath();
+          ctx.arc(0, -130, 26, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (cls.id === 'vanguard') {
+          // Heavy Greatsword
+          ctx.fillStyle = '#38BDF8';
+          ctx.beginPath();
+          ctx.moveTo(-12, 0);
+          ctx.lineTo(-10, -135);
+          ctx.lineTo(0, -158);
+          ctx.lineTo(10, -135);
+          ctx.lineTo(12, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#F59E0B';
+          ctx.fillRect(-26, -6, 52, 12);
+        } else if (cls.id === 'duelist') {
+          // Golden Twin Sabre
+          ctx.fillStyle = '#FBBF24';
+          ctx.beginPath();
+          ctx.moveTo(-7, 0);
+          ctx.lineTo(-4, -145);
+          ctx.lineTo(4, -130);
+          ctx.lineTo(7, 0);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Novice Iron Shortsword
+          ctx.fillStyle = '#CBD5E1';
+          ctx.beginPath();
+          ctx.moveTo(-8, 0);
+          ctx.lineTo(-6, -115);
+          ctx.lineTo(0, -135);
+          ctx.lineTo(6, -115);
+          ctx.lineTo(8, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#92400E';
+          ctx.fillRect(-20, -4, 40, 10);
+        }
+        ctx.restore();
+      },
+
+      renderMinimap(ctx) {
+        const scale = 7;
+        const pad = 10;
+        ctx.save();
+        ctx.translate(pad, pad);
+        ctx.fillStyle = 'rgba(7, 11, 14, 0.78)';
+        ctx.fillRect(-2, -2, 12 * scale + 4, 12 * scale + 4);
+
+        for (let r = 0; r < 12; r++) {
+          for (let c = 0; c < 12; c++) {
+            const cell = this.map[r][c];
+            ctx.fillStyle = cell === 0 ? '#1E293B' : (cell === 2 ? '#15803D' : '#64748B');
+            ctx.fillRect(c * scale, r * scale, scale - 1, scale - 1);
+          }
+        }
+
+        // Enemies dots
+        for (const e of this.enemies) {
+          ctx.fillStyle = e.isBoss ? '#FACC15' : '#EF4444';
+          ctx.beginPath();
+          ctx.arc(e.x * scale, e.y * scale, e.isBoss ? 3.5 : 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Portal dot
+        if (this.roomCleared) {
+          ctx.fillStyle = '#10B981';
+          ctx.beginPath();
+          ctx.arc(9.5 * scale, 9.5 * scale, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Player dot & view direction
+        const px = this.player.x * scale;
+        const py = this.player.y * scale;
+        ctx.fillStyle = '#38BDF8';
+        ctx.beginPath();
+        ctx.arc(px, py, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + this.player.dirX * 10, py + this.player.dirY * 10);
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+
+    /**
+     * ============================================================================
+     * 6. SOCIAL COMMUNITY & LEADERBOARD CONTROLLER
+     * ============================================================================
+     */
+    const community = {
+      submitPost(e) {
+        e.preventDefault();
+        const input = document.getElementById('postInput');
+        const tag = document.getElementById('postTagSelect').value;
+        const text = input.value.trim();
+        if (!text) return;
+
+        const cls = CLASSES[state.classId] || CLASSES.novice;
+        state.communityPosts.unshift({
+          id: Date.now(),
+          author: state.heroName,
+          badge: `${cls.name} Lv.${state.level}`,
+          wallet: state.wallet.connected ? wallet.shortAddr(state.wallet.address) : 'Guest',
+          tag,
+          text,
+          likes: 1,
+          liked: true,
+          time: 'เมื่อสักครู่'
+        });
+        input.value = '';
+        saveState();
+        this.render();
+        app.toast('ส่งข้อความเข้าสู่ลานกิลด์เรียบร้อยแล้ว!', 'success');
+      },
+      toggleLike(id) {
+        const post = state.communityPosts.find(p => p.id === id);
+        if (!post) return;
+        post.liked = !post.liked;
+        post.likes += post.liked ? 1 : -1;
+        saveState();
+        this.render();
+      },
+      render() {
+        const cls = CLASSES[state.classId] || CLASSES.novice;
+        document.getElementById('postAuthorPreview').textContent =
+          `โพสต์ในนาม: ${state.heroName} (${cls.name} Lv.${state.level}) • ${state.wallet.connected ? wallet.shortAddr(state.wallet.address) : 'Guest'}`;
+
+        const feedEl = document.getElementById('communityFeedList');
+        feedEl.innerHTML = state.communityPosts.map(p => `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-xs text-white">${p.author}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">${p.badge}</span>
+                <span class="text-[10px] font-mono text-slate-400">${p.wallet}</span>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-emerald-300">${p.tag}</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-2">${p.text}</p>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>${p.time}</span>
+              <button onclick="community.toggleLike(${p.id})" class="px-2.5 py-1 rounded-lg border transition ${p.liked ? 'bg-rose-500/20 border-rose-500/40 text-rose-300' : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'}">
+                ❤️ ถูกใจ (${p.likes})
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        // Leaderboard combining current player + top KUB heroes
+        const stats = getHeroStats();
+        const board = [
+          { name: 'Siam Guardian', cls: 'Vanguard Lv.12', power: 820, wallet: '0x99F...02A8' },
+          { name: 'Shadow Blade KUB', cls: 'Duelist Lv.10', power: 680, wallet: '0x44B...91C0' },
+          { name: 'Aegis Ironclad', cls: 'Vanguard Lv.8', power: 540, wallet: '0x89A...3F12' },
+          { name: 'Naga Elixirmancer', cls: 'Alchemist Lv.7', power: 495, wallet: '0x12E...77D4' },
+          {
+            name: state.heroName + ' (คุณ)',
+            cls: `${cls.name} Lv.${state.level}`,
+            power: stats.power,
+            wallet: state.wallet.connected ? wallet.shortAddr(state.wallet.address) : 'Guest',
+            isMe: true
+          }
+        ].sort((a, b) => b.power - a.power);
+
+        document.getElementById('leaderboardList').innerHTML = board.map((item, idx) => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl border ${item.isMe ? 'bg-emerald-500/15 border-emerald-500/40' : 'bg-slate-900/90 border-slate-800'}">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs ${idx === 0 ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'}">#${idx + 1}</span>
+              <div>
+                <div class="font-bold text-white">${item.name}</div>
+                <div class="text-[10px] text-slate-400">${item.cls} • ${item.wallet}</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="font-mono font-bold text-amber-300">${item.power}</div>
+              <div class="text-[9px] text-slate-400">POWER</div>
+            </div>
+          </div>
+        `).join('');
+      }
+    };
+
+    /**
+     * ============================================================================
+     * 7. NFT CHARACTER MARKETPLACE (MINT, LIST, BUY, EQUIP HERO NFT)
+     * ============================================================================
+     */
+    const nftMarket = {
+      openMintModal() {
+        if (!state.wallet.connected) {
+          app.toast('กรุณาเชื่อมต่อ KUB Wallet ก่อน Mint ตัวละครเป็น NFT!', 'warning');
+          app.openWalletModal();
+          return;
+        }
+        if (state.level < 5 || state.classId === 'novice') {
+          app.toast('ต้องมี Level 5 และเปลี่ยนอาชีพขั้นสูงก่อนจึงจะ Mint เป็น NFT ได้', 'warning');
+          return;
+        }
+        const stats = getHeroStats();
+        document.getElementById('mintPreviewName').textContent = state.heroName;
+        document.getElementById('mintPreviewClass').textContent = `${stats.cls.name} (Lv.${state.level})`;
+        document.getElementById('mintPreviewPower').textContent = stats.power;
+        document.getElementById('mintNftModal').classList.remove('hidden');
+      },
+      closeMintModal() {
+        document.getElementById('mintNftModal').classList.add('hidden');
+      },
+      confirmMintAndList() {
+        const price = parseFloat(document.getElementById('mintPriceInput').value);
+        if (isNaN(price) || price <= 0) {
+          app.toast('กรุณาระบุราคา tKUB ที่ถูกต้อง', 'warning');
+          return;
+        }
+        const stats = getHeroStats();
+        const tokenId = 'SWK-#' + Math.floor(500 + Math.random() * 499);
+        const nft = {
+          tokenId,
+          name: `${stats.cls.name} Hero ${tokenId}`,
+          classId: state.classId,
+          level: state.level,
+          power: stats.power,
+          price,
+          seller: wallet.shortAddr(state.wallet.address),
+          isMine: true
+        };
+        state.marketListings.unshift(nft);
+        saveState();
+        this.closeMintModal();
+        this.render();
+        app.toast(`🎉 Mint ${tokenId} และวางขายในราคา ${price} tKUB สำเร็จ!`, 'success');
+      },
+      buyNft(tokenId) {
+        if (!state.wallet.connected) {
+          app.toast('กรุณาเชื่อมต่อ KUB Wallet ก่อนซื้อตัวละคร NFT', 'warning');
+          app.openWalletModal();
+          return;
+        }
+        const idx = state.marketListings.findIndex(item => item.tokenId === tokenId);
+        if (idx === -1) return;
+        const item = state.marketListings[idx];
+
+        if (state.wallet.tkubBalance < item.price) {
+          app.toast(`ยอด tKUB ไม่พอ (ต้องการ ${item.price} tKUB — กดรับ Faucet ในหน้า Wallet ได้)`, 'warning');
+          return;
+        }
+
+        state.wallet.tkubBalance = Number((state.wallet.tkubBalance - item.price).toFixed(2));
+        state.marketListings.splice(idx, 1);
+        state.ownedNfts.push(item);
+
+        // Immediately equip bought NFT hero
+        this.equipNft(item.tokenId, true);
+        sound.levelUp();
+        saveState();
+        app.refreshUI();
+        app.toast(`💎 ซื้อและสวมใส่ตัวละคร NFT "${item.name}" (${item.tokenId}) สำเร็จ!`, 'success');
+      },
+      equipNft(tokenId, silent = false) {
+        const nft = state.ownedNfts.find(n => n.tokenId === tokenId);
+        if (!nft) return;
+        state.heroName = nft.name;
+        state.classId = nft.classId;
+        state.level = Math.max(state.level, nft.level);
+        if (state.wallet.connected && state.wallet.address) {
+          state.wallet.boundClassesByAddress[state.wallet.address.toLowerCase()] = nft.classId;
+        }
+        saveState();
+        app.refreshUI();
+        if (!silent) {
+          app.toast(`⚔️ เปลี่ยนตัวละครหลักเป็น ${nft.name} (${CLASSES[nft.classId].name} Lv.${nft.level}) แล้ว!`, 'success');
+        }
+      },
+      render() {
+        document.getElementById('marketBalanceLabel').textContent = state.wallet.connected
+          ? `${state.wallet.tkubBalance.toFixed(2)} tKUB (${wallet.shortAddr(state.wallet.address)})`
+          : '0.00 tKUB (ยังไม่เชื่อมต่อ KUB Wallet)';
+
+        // Render Owned NFTs
+        const ownedEl = document.getElementById('myNftGrid');
+        if (state.ownedNfts.length === 0) {
+          ownedEl.innerHTML = `
+            <div class="col-span-full bg-slate-900/70 border border-dashed border-slate-700 rounded-xl p-4 text-center text-xs text-slate-400">
+              คุณยังไม่มีตัวละคร NFT ในกระเป๋า สามารถซื้อได้จากรายการด้านล่าง หรืออัปถึง Lv.5 แล้วกดปุ่ม "Mint & ตั้งขายตัวละคร"
+            </div>`;
+        } else {
+          ownedEl.innerHTML = state.ownedNfts.map(nft => {
+            const cls = CLASSES[nft.classId] || CLASSES.vanguard;
+            return `
+              <div class="glass-panel rounded-xl p-3.5 border border-emerald-500/40 flex flex-col justify-between">
+                <div>
+                  <div class="flex justify-between items-center text-[11px] mb-2">
+                    <span class="font-mono text-emerald-400 font-bold">${nft.tokenId}</span>
+                    <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">Owned</span>
+                  </div>
+                  <div class="text-3xl mb-1">${cls.emoji}</div>
+                  <div class="font-bold text-sm text-white">${nft.name}</div>
+                  <div class="text-xs text-amber-300">${cls.name} • Lv.${nft.level} (Power ${nft.power})</div>
+                </div>
+                <button onclick="nftMarket.equipNft('${nft.tokenId}')" class="mt-3 w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">
+                  ⚔️ เลือกใช้ตัวละครนี้
+                </button>
+              </div>`;
+          }).join('');
+        }
+
+        // Render Marketplace Listings
+        const listEl = document.getElementById('marketListingsGrid');
+        listEl.innerHTML = state.marketListings.map(item => {
+          const cls = CLASSES[item.classId] || CLASSES.vanguard;
+          return `
+            <div class="glass-panel rounded-2xl p-4 border border-slate-800 hover:border-purple-500/50 transition flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between text-[11px] mb-2">
+                  <span class="font-mono font-bold text-purple-300">${item.tokenId}</span>
+                  <span class="text-slate-400">ผู้ขาย: ${item.seller}</span>
+                </div>
+                <div class="w-full h-24 rounded-xl bg-slate-900/95 border border-slate-800 flex flex-col items-center justify-center mb-3">
+                  <span class="text-4xl mb-1">${cls.emoji}</span>
+                  <span class="text-[11px] font-semibold text-slate-300">${cls.thaiName}</span>
+                </div>
+                <h4 class="font-bold text-sm text-white">${item.name}</h4>
+                <div class="flex items-center justify-between text-xs text-slate-400 mt-1 mb-3">
+                  <span>Level <strong class="text-white">${item.level}</strong></span>
+                  <span>Power <strong class="text-amber-300">${item.power}</strong></span>
+                </div>
+              </div>
+              <div class="pt-2.5 border-t border-slate-800 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[10px] text-slate-400">ราคาขาย</div>
+                  <div class="font-mono font-bold text-emerald-400 text-sm">${item.price.toFixed(2)} tKUB</div>
+                </div>
+                ${item.isMine
+                  ? `<span class="px-3 py-2 rounded-xl bg-slate-800 text-slate-400 text-xs font-semibold">รายการของคุณ</span>`
+                  : `<button onclick="nftMarket.buyNft('${item.tokenId}')" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition">ซื้อ NFT</button>`
+                }
+              </div>
+            </div>`;
+        }).join('');
+      }
+    };
+
+    /**
+     * ============================================================================
+     * 8. MAIN UI & NAVIGATION CONTROLLER
+     * ============================================================================
+     */
+    const app = {
+      currentView: 'home',
+
+      init() {
+        this.refreshUI();
+        game.init();
+        this.navigate('home');
+      },
+
+      navigate(viewName) {
+        this.currentView = viewName;
+        document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+        const target = document.getElementById('view-' + viewName);
+        if (target) target.classList.remove('hidden');
+
+        // Highlight active nav tab
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          if (btn.dataset.nav === viewName) {
+            btn.classList.add('bg-emerald-500/20', 'text-emerald-300', 'border', 'border-emerald-500/40');
+            btn.classList.remove('text-slate-300');
+          } else {
+            btn.classList.remove('bg-emerald-500/20', 'text-emerald-300', 'border', 'border-emerald-500/40');
+            btn.classList.add('text-slate-300');
+          }
+        });
+
+        if (viewName === 'game') {
+          setTimeout(() => game.resize(), 30);
+        }
+        this.refreshUI();
+      },
+
+      continueOrStartGame() {
+        sound.init();
+        this.navigate('game');
+      },
+
+      confirmNewGame() {
+        const keepWallet = JSON.parse(JSON.stringify(state.wallet));
+        state = JSON.parse(JSON.stringify(defaultState));
+        state.wallet = keepWallet;
+        if (state.wallet.connected && state.wallet.address) {
+          delete state.wallet.boundClassesByAddress[state.wallet.address.toLowerCase()];
+        }
+        saveState();
+        game.loadRoom(0, 0, true);
+        this.refreshUI();
+        this.toast('รีเซ็ตความคืบหน้าเป็น Guest (Novice Lv.1) เรียบร้อย!', 'info');
+        this.navigate('game');
+      },
+
+      demoBoostLv5() {
+        if (state.level < 5) {
+          state.level = 5;
+          state.xp = 0;
+          state.xpToNext = 320;
+          state.gold += 150;
+          const stats = getHeroStats();
+          game.player.hp = stats.maxHp;
+          game.player.mp = stats.maxMp;
+          sound.levelUp();
+          saveState();
+          this.refreshUI();
+          this.toast('⚡ เร่งตัวละครถึง Level 5 แล้ว! เชื่อม KUB Wallet เพื่อเลือกอาชีพขั้นสูงได้เลย', 'success');
+        } else {
+          this.toast('ตัวละครของคุณถึง Level 5+ แล้ว!', 'info');
+        }
+      },
+
+      selectClass(classId) {
+        if (state.level < 5) {
+          this.toast('ต้องเก็บเลเวลให้ถึง Level 5 ก่อนจึงจะเปลี่ยนอาชีพได้!', 'warning');
+          return;
+        }
+        if (!state.wallet.connected) {
+          this.toast('กรุณาเชื่อมต่อ KUB Wallet ก่อนยืนยันการเปลี่ยนอาชีพ!', 'warning');
+          this.openWalletModal();
+          return;
+        }
+        const cls = CLASSES[classId];
+        if (!cls) return;
+
+        state.classId = classId;
+        state.heroName = `${cls.name} Hero`;
+        state.wallet.boundClassesByAddress[state.wallet.address.toLowerCase()] = classId;
+
+        const stats = getHeroStats();
+        game.player.hp = stats.maxHp;
+        game.player.mp = stats.maxMp;
+
+        sound.levelUp();
+        saveState();
+        this.refreshUI();
+        this.toast(`🎉 เปลี่ยนอาชีพเป็น ${cls.thaiName} สำเร็จ! ผูกกับ KUB Address เรียบร้อย`, 'success');
+      },
+
+      selectDungeonRoom(dungeonIdx, roomIdx) {
+        const d = DUNGEONS[dungeonIdx];
+        if (d.requiresAwakening && (state.classId === 'novice' || !state.wallet.connected)) {
+          this.toast('ดันเจี้ยนนี้สำหรับผู้ที่เปลี่ยนอาชีพ Lv.5 และเชื่อมต่อ KUB Wallet แล้วเท่านั้น!', 'warning');
+          return;
+        }
+        game.loadRoom(dungeonIdx, roomIdx, true);
+        this.navigate('game');
+        this.toast(`เข้าสู่ ${d.thaiName} - ${d.rooms[roomIdx].title}`, 'info');
+      },
+
+      upgradeGear(type) {
+        const cost = type === 'weapon' ? (state.weaponLv + 1) * 50 : (state.armorLv + 1) * 50;
+        if (state.gold < cost) {
+          this.toast(`เหรียญทองไม่พอ (ต้องการ ${cost} G)`, 'warning');
+          return;
+        }
+        state.gold -= cost;
+        if (type === 'weapon') state.weaponLv += 1;
+        else state.armorLv += 1;
+        sound.coin();
+        saveState();
+        this.refreshUI();
+        this.toast(type === 'weapon' ? '⚔️ ตีบวกอาวุธสำเร็จ! (+5 ATK)' : '🛡️ ตีบวกชุดเกราะสำเร็จ! (+25 Max HP)', 'success');
+      },
+
+      openWalletModal() {
+        this.refreshWalletModal();
+        document.getElementById('walletModal').classList.remove('hidden');
+      },
+
+      closeWalletModal() {
+        document.getElementById('walletModal').classList.add('hidden');
+      },
+
+      refreshWalletModal() {
+        const connected = state.wallet.connected;
+        document.getElementById('walletConnectedBox').classList.toggle('hidden', !connected);
+        document.getElementById('walletDisconnectedBox').classList.toggle('hidden', connected);
+        if (connected) {
+          document.getElementById('modalFullAddress').textContent = wallet.shortAddr(state.wallet.address);
+          document.getElementById('modalTkubBalance').textContent = `${state.wallet.tkubBalance.toFixed(2)} tKUB`;
+          const boundId = state.wallet.boundClassesByAddress[state.wallet.address.toLowerCase()];
+          document.getElementById('modalBoundClass').textContent = boundId ? CLASSES[boundId].thaiName : 'Novice (ยังไม่เลือกอาชีพ Lv.5)';
+        }
+      },
+
+      refreshUI() {
+        const stats = getHeroStats();
+        const cls = stats.cls;
+
+        // Header Wallet Button
+        const dot = document.getElementById('walletStatusDot');
+        const wLabel = document.getElementById('walletHeaderLabel');
+        if (state.wallet.connected) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          wLabel.textContent = `${wallet.shortAddr(state.wallet.address)} (${state.wallet.tkubBalance.toFixed(1)} tKUB)`;
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          wLabel.textContent = 'Connect KUB';
+        }
+
+        // Nav badge if Lv.5 ready for class awakening
+        const classBadge = document.getElementById('navClassBadge');
+        if (state.level >= 5 && state.classId === 'novice') {
+          classBadge.classList.remove('hidden');
+        } else {
+          classBadge.classList.add('hidden');
+        }
+
+        // Home View Updates
+        document.getElementById('homeHeroName').textContent = state.heroName;
+        document.getElementById('homeClassBadge').textContent = `${cls.name} • Lv.${state.level}`;
+        const xpPct = Math.floor((state.xp / state.xpToNext) * 100);
+        document.getElementById('homeStatLv').textContent = `Lv.${state.level} (${xpPct}%)`;
+        document.getElementById('homeStatGold').textContent = `${state.gold} G`;
+        document.getElementById('homeStatRooms').textContent = `${state.clearedRoomsCount} ห้อง`;
+        document.getElementById('homePrimaryCtaText').textContent =
+          state.clearedRoomsCount > 0 ? `เล่นต่อ (${cls.name} Lv.${state.level})` : 'เข้าสู่ดันเจี้ยนทันที (Guest)';
+
+        if (state.wallet.connected) {
+          document.getElementById('homeNetworkTag').textContent = 'Bitkub Chain Testnet (Studio)';
+          document.getElementById('homeNetworkTag').className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          document.getElementById('homeWalletDesc').textContent =
+            `เชื่อมต่อกระเป๋า ${wallet.shortAddr(state.wallet.address)} แล้ว • ยอดคงเหลือ ${state.wallet.tkubBalance.toFixed(2)} tKUB`;
+        } else {
+          document.getElementById('homeNetworkTag').textContent = 'Guest Local Mode';
+          document.getElementById('homeNetworkTag').className = 'text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400';
+          document.getElementById('homeWalletDesc').textContent =
+            'คุณกำลังเล่นในโหมด Guest สามารถเล่นได้ฟรีทันที และเชื่อมต่อ KUB Wallet เมื่อถึง Level 5 เพื่อปลดล็อกอาชีพขั้นสูง';
+        }
+
+        // Render Dungeons View
+        this.renderDungeons();
+
+        // Render Class Awakening View
+        this.renderClasses();
+
+        // Render Profile View
+        this.renderProfile(stats);
+
+        // Render Community & Market
+        community.render();
+        nftMarket.render();
+      },
+
+      renderDungeons() {
+        const grid = document.getElementById('dungeonGrid');
+        grid.innerHTML = DUNGEONS.map((d, dIdx) => {
+          const locked = d.requiresAwakening && (state.classId === 'novice' || !state.wallet.connected);
+          return `
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 border ${locked ? 'border-slate-800 opacity-85' : 'border-emerald-500/40'} flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${locked ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'}">
+                    ${locked ? '🔒 ต้องเปลี่ยนอาชีพ Lv.5 + KUB Wallet' : '✅ ปลดล็อกแล้ว'}
+                  </span>
+                  <span class="text-xs text-slate-400">แนะนำ Lv.${d.minLv}+</span>
+                </div>
+                <h3 class="font-display text-lg font-bold text-white">${d.thaiName}</h3>
+                <p class="text-[11px] text-amber-300/90 mb-2">${d.name}</p>
+                <p class="text-xs text-slate-300 mb-4">${d.desc}</p>
+
+                <!-- Room-by-room selector -->
+                <div class="space-y-2 mb-4">
+                  <div class="text-[11px] font-semibold text-slate-400">เลือกห้องในดันเจี้ยน:</div>
+                  ${d.rooms.map((r, rIdx) => {
+                    const isCurrent = state.dungeonIdx === dIdx && state.roomIdx === rIdx;
+                    return `
+                      <button onclick="app.selectDungeonRoom(${dIdx}, ${rIdx})" ${locked ? 'disabled' : ''} class="w-full p-2.5 rounded-xl border text-left text-xs flex items-center justify-between transition ${
+                        locked
+                          ? 'bg-slate-900/60 border-slate-800 text-slate-500 cursor-not-allowed'
+                          : isCurrent
+                            ? 'bg-emerald-500/20 border-emerald-400 text-white font-semibold'
+                            : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200'
+                      }">
+                        <span>${r.boss ? '👹' : '🚪'} ${r.title}</span>
+                        <span class="text-[10px] text-amber-300">+${r.rewardGold}G</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+              ${locked
+                ? `<button onclick="app.navigate('classes')" class="w-full py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold text-xs">ไปหน้าเปลี่ยนอาชีพ & KUB Wallet</button>`
+                : `<button onclick="app.selectDungeonRoom(${dIdx}, 0)" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">เข้าสู่ห้องที่ 1 ทันที</button>`
+              }
+            </div>
+          `;
+        }).join('');
+      },
+
+      renderClasses() {
+        const lvOk = state.level >= 5;
+        const walletOk = state.wallet.connected;
+
+        const reqLvEl = document.getElementById('reqLvStatus');
+        reqLvEl.textContent = lvOk ? `ผ่านเงื่อนไข (Lv.${state.level})` : `ยังไม่ถึง (Lv.${state.level}/5)`;
+        reqLvEl.className = lvOk ? 'font-bold text-emerald-400' : 'font-bold text-rose-400';
+
+        const reqWalEl = document.getElementById('reqWalletStatus');
+        reqWalEl.textContent = walletOk ? `เชื่อมต่อแล้ว (${wallet.shortAddr(state.wallet.address)})` : 'ยังไม่เชื่อมต่อ KUB Wallet';
+        reqWalEl.className = walletOk ? 'font-bold text-emerald-400' : 'font-bold text-rose-400';
+
+        const advancedClasses = [CLASSES.vanguard, CLASSES.duelist, CLASSES.alchemist];
+        const grid = document.getElementById('classCardsGrid');
+        grid.innerHTML = advancedClasses.map(c => {
+          const isCurrent = state.classId === c.id;
+          const canSelect = lvOk && walletOk;
+          return `
+            <div class="glass-panel rounded-2xl p-5 border ${isCurrent ? 'border-emerald-400 ring-2 ring-emerald-400/25' : 'border-slate-800'} flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-4xl">${c.emoji}</span>
+                  <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-200 border border-slate-700">${c.role}</span>
+                </div>
+                <h3 class="font-display text-xl font-bold text-white">${c.name}</h3>
+                <p class="text-xs font-semibold text-amber-400 mb-2">${c.thaiName}</p>
+                <p class="text-xs text-slate-300 leading-relaxed mb-4">${c.desc}</p>
+
+                <!-- Stats bars -->
+                <div class="space-y-2 text-xs bg-slate-900/90 p-3 rounded-xl border border-slate-800 mb-4">
+                  <div class="flex justify-between"><span class="text-slate-400">Base HP:</span><span class="font-bold text-rose-400">${c.baseHp}</span></div>
+                  <div class="flex justify-between"><span class="text-slate-400">Base ATK:</span><span class="font-bold text-amber-400">${c.baseAtk}</span></div>
+                  <div class="flex justify-between"><span class="text-slate-400">Base DEF:</span><span class="font-bold text-sky-400">${c.baseDef}</span></div>
+                  <div class="flex justify-between"><span class="text-slate-400">Crit / Speed:</span><span class="font-bold text-emerald-400">${Math.round(c.crit * 100)}% / ${c.speed}x</span></div>
+                </div>
+
+                <!-- Signature Skill -->
+                <div class="bg-purple-500/10 border border-purple-500/30 rounded-xl p-3 mb-4">
+                  <div class="text-xs font-bold text-purple-300">✨ สกิลประจำอาชีพ: ${c.skillName}</div>
+                  <p class="text-[11px] text-slate-300 mt-1">${c.skillDesc}</p>
+                </div>
+              </div>
+
+              ${isCurrent
+                ? `<button disabled class="w-full py-3 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-300 font-bold text-xs">✅ อาชีพปัจจุบันของคุณ</button>`
+                : canSelect
+                  ? `<button onclick="app.selectClass('${c.id}')" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 hover:opacity-95 text-slate-950 font-extrabold text-xs shadow-lg">เลือกเปลี่ยนเป็น ${c.name}</button>`
+                  : `<button onclick="${!lvOk ? 'app.demoBoostLv5()' : 'app.openWalletModal()'}" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold text-xs">
+                      ${!lvOk ? '🔒 ต้องถึง Lv.5 ก่อน (กดเพื่อ Boost)' : '🔗 เชื่อม KUB Wallet เพื่อเลือกอาชีพ'}
+                    </button>`
+              }
+            </div>
+          `;
+        }).join('');
+      },
+
+      renderProfile(stats) {
+        const cls = stats.cls;
+        document.getElementById('profileClassEmoji').textContent = cls.emoji;
+        document.getElementById('profileName').textContent = state.heroName;
+        document.getElementById('profileClassTitle').textContent = `อาชีพ: ${cls.thaiName}`;
+        document.getElementById('profileLevel').textContent = state.level;
+        document.getElementById('profilePower').textContent = stats.power;
+
+        document.getElementById('statMaxHp').textContent = stats.maxHp;
+        document.getElementById('statAtk').textContent = `${stats.atk} (+${state.weaponLv})`;
+        document.getElementById('statDef').textContent = `${stats.def} (+${state.armorLv})`;
+        document.getElementById('statCrit').textContent = `${Math.round(stats.crit * 100)}%`;
+        document.getElementById('statSpd').textContent = `${stats.speed}x`;
+        document.getElementById('statGold').textContent = `${state.gold} G`;
+
+        document.getElementById('upgWeaponCost').textContent = `ใช้ ${(state.weaponLv + 1) * 50} G`;
+        document.getElementById('upgArmorCost').textContent = `ใช้ ${(state.armorLv + 1) * 50} G`;
+
+        document.getElementById('profileWalletBadge').textContent = state.wallet.connected ? 'KUB Verified' : 'Guest Local';
+        document.getElementById('profileWalletAddr').textContent = state.wallet.connected
+          ? wallet.shortAddr(state.wallet.address)
+          : 'ยังไม่เชื่อมต่อ (Guest)';
+        document.getElementById('profileNetworkName').textContent = state.wallet.connected
+          ? state.wallet.networkName
+          : 'Local Browser Storage';
+        document.getElementById('profileTkubBalance').textContent = state.wallet.connected
+          ? `${state.wallet.tkubBalance.toFixed(2)} tKUB`
+          : '0.00 tKUB';
+        document.getElementById('profileBoundClass').textContent =
+          state.wallet.connected && state.wallet.boundClassesByAddress[state.wallet.address.toLowerCase()]
+            ? CLASSES[state.wallet.boundClassesByAddress[state.wallet.address.toLowerCase()]].thaiName
+            : 'Novice (ยังไม่ผูกอาชีพขั้นสูง)';
+
+        // Achievements
+        const achievements = [
+          { title: 'ก้าวแรกในดันเจี้ยน', desc: 'เริ่มผจญภัยในฐานะ Guest', done: true },
+          { title: 'ผู้พิชิตห้องโถง', desc: 'เคลียร์ห้องดันเจี้ยนอย่างน้อย 1 ห้อง', done: state.clearedRoomsCount >= 1 },
+          { title: 'ตื่นรู้ระดับ 5', desc: 'เก็บเลเวลตัวละครถึง Level 5', done: state.level >= 5 },
+          { title: 'พลเมือง Bitkub Chain', desc: 'เชื่อมต่อ KUB Wallet สำเร็จ', done: state.wallet.connected },
+          { title: 'ผู้สืบทอดพลัง', desc: 'เปลี่ยนอาชีพขั้นสูงสำเร็จ', done: state.classId !== 'novice' },
+          { title: 'นักสะสม NFT', desc: 'ครอบครองตัวละคร NFT อย่างน้อย 1 ตัว', done: state.ownedNfts.length > 0 }
+        ];
+
+        document.getElementById('achievementsList').innerHTML = achievements.map(a => `
+          <div class="p-3 rounded-xl border ${a.done ? 'bg-emerald-500/10 border-emerald-500/35' : 'bg-slate-900/70 border-slate-800 opacity-60'}">
+            <div class="font-bold ${a.done ? 'text-emerald-300' : 'text-slate-400'}">${a.done ? '✅' : '⬜'} ${a.title}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${a.desc}</div>
+          </div>
+        `).join('');
+      },
+
+      toast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const colors = {
+          success: 'bg-emerald-950/95 border-emerald-400 text-emerald-200',
+          warning: 'bg-amber-950/95 border-amber-400 text-amber-200',
+          info: 'bg-slate-900/95 border-sky-400 text-slate-100'
+        };
+        el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-6px)';
+          setTimeout(() => el.remove(), 300);
+        }, 3600);
+      }
+    };
+
+    window.onload = function () {
+      app.init();
+    };
+  </script>
+</body>
+</html>
